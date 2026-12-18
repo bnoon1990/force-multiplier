@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Force Multiplier</title>
+<meta name="description" content="Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser, no ads, no sign-up.">
+<meta name="theme-color" content="#1a1c2c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Force Multiplier">
+<meta property="og:description" content="Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser, no ads, no sign-up.">
+<meta property="og:image" content="https://forcemultipliergame.com/share.png">
+<meta property="og:url" content="https://forcemultipliergame.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Force Multiplier","url":"https://forcemultipliergame.com/","image":"https://forcemultipliergame.com/share.png","description":"Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser, no ads, no sign-up.","genre":["Arcade","Action"],"gamePlatform":"Web browser","playMode":"SinglePlayer","isAccessibleForFree":true,"inLanguage":"en-GB","license":"https://www.gnu.org/licenses/gpl-3.0.html","author":{"@type":"Person","name":"Ben Noon"},"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"}}</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" width="160" height="288" aria-label="Force Multiplier game"></canvas>
+<div id="ui" hidden></div>
+<!-- a joke for big screens only, in the space to the right of the game -->
+<button id="coffee" type="button">
+  <svg viewBox="0 0 140 150" aria-hidden="true">
+    <g class="steam" fill="none" stroke-linecap="round" stroke-width="5"><path d="M45 38c-8-9 8-14 0-24"/><path d="M68 34c-8-9 8-14 0-24"/><path d="M91 38c-8-9 8-14 0-24"/></g>
+    <ellipse cx="70" cy="136" rx="62" ry="10" class="saucer"/>
+    <path d="M104 66h8a18 18 0 0 1 0 36h-9" fill="none" class="handle" stroke-width="16"/>
+    <path d="M104 66h8a18 18 0 0 1 0 36h-9" fill="none" class="handle-in" stroke-width="6"/>
+    <path d="M22 52h96v50a34 34 0 0 1-34 34H56a34 34 0 0 1-34-34z" class="mug"/>
+    <ellipse cx="70" cy="53" rx="46" ry="8" class="coffee"/>
+    <path d="M36 70v28" class="shine" stroke-width="6" stroke-linecap="round"/>
+  </svg>
+  <span class="t">Buy me <b>0.0000001%</b> of a cup of coffee</span>
+  <span class="s">That’s my share of the code. The AI wrote the rest.</span>
+</button>
+<div id="joke" hidden><p></p><a id="jokeTip" target="_blank" rel="noopener" hidden>Buy me an actual coffee</a></div>
+<!-- big screens only: today's best scores and the keys, in the space to the left of the game -->
+<aside id="side" aria-label="About the game and today’s best scores">
+  <div class="card">
+    <h2>Today’s best</h2>
+    <ol id="sideList"></ol>
+    <p id="sideNote" class="dim"></p>
+    <dl class="keys">
+      <div><dt><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+      <div><dt><kbd>P</kbd> or <kbd>Esc</kbd></dt><dd>Pause</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Music on or off</dd></div>
+    </dl>
+    <p class="about">A free game you play in your browser: grow a tiny squad into an army and fight through 20 stages. No ads, no tracking, no sign-up. <a href="privacy">About and privacy</a></p>
+  </div>
+</aside>
+<script src="js/theme.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/story.js"></script>
+<script src="js/splash.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+// One Cloudflare Worker: it serves the game from public/ and the high scores from worker/. Nothing outside public/ is ever served.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "force-multiplier",
+  // The game's own Cloudflare account (Guzla studios). Deploys use a token that can reach only this account
+  "account_id": "5395c869d365c0b63132f4d47db837f3",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // Only at its own address: no spare workers.dev or preview addresses that would get around the rate-limit rule
+  "routes": [{ "pattern": "forcemultipliergame.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // The Turnstile widget's site key, which is public. Its secret is set with `wrangler secret put TURNSTILE_SECRET`
+  "vars": { "TURNSTILE_KEY": "0x4AAAAAAG2biacZYHNm_rNy" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "force-multiplier-scores", "database_id": "b20e781b-1a2f-44fe-a1ec-1145b96abaf3", "migrations_dir": "migrations" }],
+  // At most 30 score calls a minute from one address
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } }],
+  "observability": { "enabled": true }
+}

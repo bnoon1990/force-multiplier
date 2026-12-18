@@ -1,0 +1,19 @@
+{
+  "name": "force-multiplier",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local -c dev/wrangler.jsonc && wrangler dev -c dev/wrangler.jsonc --port 8787",
+    "dev:phone": "npm run dev -- --ip 0.0.0.0",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "test": "node tools/score-test.mjs",
+    "balance": "node tools/balance-sim.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  },
+  "dependencies": {
+    "obscenity": "^0.4.6"
+  }
+}
