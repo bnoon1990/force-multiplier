@@ -6,7 +6,7 @@ Versions before 1.0 were called Pixel Legion.
 
 ### About and privacy
 - A short About and privacy page, linked from the title screen and the big-screen panel: what the game keeps (very little), Cloudflare's part, and an email address for having a name removed.
-- Names on the board are now up to 16 characters, which leaves less room for abuse.
+- Names on the board are now up to 20 characters: room for a nickname, an @handle or an emoji, and less room for abuse than before.
 - A robots.txt, a sitemap and a short description of the game for search engines, plus a line about the game beside the scores on big screens.
 
 ### Free software

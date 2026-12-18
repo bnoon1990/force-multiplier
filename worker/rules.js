@@ -1,6 +1,6 @@
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
 
-export const NAME_MAX = 16, LAST = 20;
+export const NAME_MAX = 20, LAST = 20;
 const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 
 // The same tidying as cleanName in public/js/ui.js, done again here because a browser can send anything

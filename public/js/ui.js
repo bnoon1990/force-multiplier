@@ -16,8 +16,8 @@ function pauseGame(){if(st!=='play')return;st='pause';showUI(el('div',{class:'pn
   el('button',{text:'Music: '+(musOn?'on':'off'),on:e=>{toggleMusic();e.target.textContent='Music: '+(musOn?'on':'off')}}),
   el('button',{class:'alt',text:'End run',on:()=>{st='over';showOver(true)}})]))}
 
-/* ---------- names for the high scores: up to 16 characters, any language, punctuation and emoji ---------- */
-const NAME_MAX=16;
+/* ---------- names for the high scores: up to 20 characters, any language, punctuation and emoji ---------- */
+const NAME_MAX=20;
 // Drops control, invisible and text-direction characters, and stacks of accents that would spill over other rows
 const cleanName=v=>Array.from(String(v).replace(/\s/g,' ').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/ {2,}/g,' ').trimStart()).slice(0,NAME_MAX).join('');
 let myName='';try{myName=cleanName(localStorage.getItem('dr_name')||'')}catch(e){}
