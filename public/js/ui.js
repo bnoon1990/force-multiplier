@@ -135,7 +135,8 @@ WIDE.addEventListener?.('change',()=>sideBoard(true));
 /* ---------- tips: TIP_URL is the tip page (Ko-fi or GitHub Sponsors). While it's empty, no tip link shows anywhere ----------
    Phones and tablets get a small link on the title and game-over screens; big screens have the coffee cup instead */
 const TIP_URL='https://ko-fi.com/guzlastudios';
-const tipLink=()=>TIP_URL?el('a',{class:'tip',href:TIP_URL,target:'_blank',rel:'noopener',text:'☕ Buy me a coffee'}):null;
+// phones and tablets: the same joke as the big coffee cup on desktop, as one small line
+const tipLink=()=>TIP_URL?el('a',{class:'tip',href:TIP_URL,target:'_blank',rel:'noopener'},[document.createTextNode('☕ Buy me '),el('b',{text:'0.0000001%'}),document.createTextNode(' of a cup of coffee')]):null;
 {const a=document.getElementById('jokeTip');if(TIP_URL){a.href=TIP_URL;a.hidden=false}}
 
 /* ---------- the coffee joke, on big screens only (see #coffee in index.html). The debug menu swaps in a ruder answer ---------- */
