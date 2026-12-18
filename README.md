@@ -1,8 +1,22 @@
 # Force Multiplier
 
-A free, ad-free lane shooter for the browser. Your squad holds the bottom of the screen and fires by itself: grab +1 banners, pick up Gatling guns, mow down the red hordes, break padlocks for big bonuses and beat a different boss in each of 20 stages, from a quiet village to a neon city.
+**[Play it free at forcemultipliergame.com](https://forcemultipliergame.com)**: no ads, no sign-up, no cookies, no tracking.
 
-Everything is generated in code: sprites, animation and soundtrack. There is no build step.
+![Three screens from Force Multiplier: the title, a squad facing a huge enemy column, and a boss](public/share.png)
+
+A lane shooter for the browser. Your squad holds the bottom of the screen and fires by itself: grab +1 banners, pick up Gatling guns, mow down the marching columns, break padlocks for big bonuses and beat a different boss in each of 20 stages, from a quiet village to a neon city. There are shared high scores for today and all time.
+
+## How it's built
+
+- **No framework, no build step, no dependencies in the page.** Plain JavaScript on a canvas. Every sprite, animation and note of music is generated in code, so the game's code is about 75 KB compressed, with no sprite sheets or sound files to download.
+- **Private by design.** No cookies, analytics, ads or accounts. A player is a random id in their own browser, and the server stores only a hash of it, the name they choose, their score and when. See the [privacy page](https://forcemultipliergame.com/privacy).
+- **Free to run.** One [Cloudflare Worker](https://developers.cloudflare.com/workers/) serves the game and a small score API, with [D1](https://developers.cloudflare.com/d1/) (SQLite) for the high scores. Everything fits in Cloudflare's free plan, so the only cost is the domain.
+- **Hard to cheat, hard to abuse.** The server follows each game stage by stage and refuses scores that come too fast for the time played. [Turnstile](https://developers.cloudflare.com/turnstile/) checks that a person is posting, two layers of rate limiting turn floods away, and names are filtered for rudeness and links.
+- **Works offline.** A small service worker keeps a copy, and it installs to a phone's home screen.
+
+## Make your own
+
+Fork it, change the theme, and put it on your own free Cloudflare account: everything you need is below. Please give your version its own name (see the licence). Bug reports and pull requests are welcome.
 
 ## Run it
 
@@ -82,7 +96,8 @@ After changing points or stage lengths, check that `scoreMax` and `STAGE_MIN` in
 
 - A player is a random id kept in their browser. The database holds only a hash of it, their name, best score, stage and the time.
 - Fonts: Lilita One and Rubik, under the SIL Open Font License (`public/fonts/LICENCE.txt`).
-- Music and art are original to this project.
+- Music and art are original to this project. The Guzla Studios dog is drawn in code too, in `public/js/splash.js`.
+- Made by Ben Noon, with [Claude Code](https://claude.com/claude-code) writing most of the code.
 
 ## Licence
 
@@ -90,4 +105,6 @@ Copyright © 2026 Ben Noon.
 
 The game is free software under the GNU General Public License, version 3 or (at your option) any later version: see `LICENSE`. You may copy, change and share it, even sell it. Anyone who shares a changed version must share their source under the same licence.
 
-Under section 7 of that licence, it gives no right to the names "Force Multiplier" or "Guzla Studios": a changed version should go out under a different name. The fonts keep their own licence (above).
+Under section 7 of that licence, it gives no right to the names "Force Multiplier" or "Guzla Studios", or to the Guzla Studios dog as a logo: a changed version should go out under its own name and branding. The fonts keep their own licence (above).
+
+<p align="center"><img src="docs/guzla-studios-dog.png" width="180" alt="The Guzla Studios dog, a golden retriever with love hearts"><br><sub>Guzla Studios</sub></p>

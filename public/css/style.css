@@ -97,6 +97,6 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 5px;margin:0 2px;border:2px
 .tip:hover,.tip:focus-visible{color:var(--gold)}
 .fine{display:block;margin:10px auto 0;width:max-content;color:var(--slate);font-size:.78em;text-decoration:none;pointer-events:auto}
 .fine:hover,.fine:focus-visible{color:var(--steel);text-decoration:underline}
-#side .about{text-align:center;color:var(--steel);font-size:clamp(12px,.95vw,14px);line-height:1.5;margin:18px 0 0}#side .about a{color:var(--steel)}#side .about a:hover{color:var(--gold)}
+#side .about{text-align:center;color:var(--steel);font-size:clamp(12px,.95vw,14px);line-height:1.5;margin:18px 0 0}#side .about+.about{margin-top:8px}#side .about a{color:var(--steel)}#side .about a:hover{color:var(--gold)}
 #jokeTip{position:absolute;bottom:12vh;font:400 clamp(18px,1.6vw,24px)/1 var(--display);color:var(--ink);background:var(--gold);border:3px solid var(--ink);border-radius:12px;padding:12px 20px;text-decoration:none;box-shadow:0 4px 0 var(--ink)}
 #jokeTip[hidden]{display:none}
