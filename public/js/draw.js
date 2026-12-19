@@ -11,11 +11,14 @@ function squad(q,cy=PY){
     put(S[(i+fr)&1],x-6,y-13);
     if(r)put(FLASH[(i+fr)&1],x+3.4-fs/2,y-12-fs*.6,fs,fs)}
   if(!party)tag(q,cx)}
+// a squad's name, with a robot in front if the computer is playing it
+const isAuto=q=>q.bot||q.auto,nameW=(q,size)=>textW(q.name,size,1)+(isAuto(q)?size*1.5:0);
+function sayName(q,x,y,size,c){const r=isAuto(q)?size*1.5:0;if(r)put(ROBOT,x-nameW(q,size)/2,y-size*.72,size*1.25,size*1.25);say(q.name,x+r/2,y,size,c,'center',{body:1,ol:C.ink,lw:2})}
 // how many are in it. In a party, its name too
-const tagW=q=>Math.max(textW(num(q.count),10)+12,party?textW(q.name,6.4,1)+3:0);
+const tagW=q=>Math.max(textW(num(q.count),10)+12,party?nameW(q,6.4)+3:0);
 function tag(q,cx){const[c1,c2,c3]=TEAM_C[q.team],s=num(q.count),w=textW(s,10)+12,ly=PY+radOf(q.count)*.56+4,lit=T-q.lastPick<.12;
   pill(cx-w/2-.9,ly-.9,w+1.8,13.8,C.ink,4);pill(cx-w/2,ly,w,12,lit?c1:c2,3.2);pill(cx-w/2+1,ly+.7,w-2,1.2,c3);say(s,cx,ly+6.8,10,C.white,'center');
-  if(party){say(q.name,cx,ly+17.4,6.4,c3,'center',{body:1,ol:C.ink,lw:2});if(q===me)fill(poly(ctx,[[cx-3.4,ly+22],[cx+3.4,ly+22],[cx,ly+25.4]]),c3)}}
+  if(party){sayName(q,cx,ly+17.4,6.4,c3);if(q===me)fill(poly(ctx,[[cx-3.4,ly+22],[cx+3.4,ly+22],[cx,ly+25.4]]),c3)}}
 // squads that share a lane have their tags moved apart, so each can be read
 function tags(){const a=alive.map(q=>({q,x:q.x,w:tagW(q)+2})).sort((a,b)=>a.x-b.x||a.q.team-b.q.team);
   for(let k=0;k<6;k++)for(let i=1;i<a.length;i++){const l=a[i-1],r=a[i],d=(l.w+r.w)/2-(r.x-l.x);if(d>0){l.x-=d/2;r.x+=d/2}}
@@ -26,7 +29,7 @@ function downed(q){const x=q.x,y=PY,[c1,,c3]=TEAM_C[q.team],a=Math.sin(T*5+q.tea
   ctx.globalAlpha=.3;fill(ov(ctx,x,y,16,7),C.ink);ctx.globalAlpha=.5+.3*Math.sin(T*5);ctx.lineWidth=1.2;ctx.strokeStyle=c3;ov(ctx,x,y,16,7).stroke();ctx.globalAlpha=1;
   if(q.help>0){ctx.beginPath();ctx.ellipse(x,y,16,7,0,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,q.help/REVIVE_T));ctx.lineWidth=3;ctx.strokeStyle=C.goodHi;ctx.stroke()}
   put(teamArt(q.team).helm,x-9,y-4);line(ctx,[[x,y],[x,y-27]],C.ink,2.6);line(ctx,[[x,y],[x,y-27]],C.steel,1);ink(poly(ctx,[[x+.6,y-27],[x+16,y-23+a],[x+.6,y-16]]),c1,1.1);
-  say(q===me?'You’re down':q.name,x,y-41,6.8,c3,'center',{body:1,ol:C.ink,lw:2});say(q.help>0?'Hold on...':'Stand here to help',x,y-33,5.4,C.white,'center',{body:1,ol:C.ink,lw:1.8})}
+  if(q===me)say('You’re down',x,y-41,6.8,c3,'center',{body:1,ol:C.ink,lw:2});else sayName(q,x,y-41,6.8,c3);say(q.help>0?'Hold on...':'Stand here to help',x,y-33,5.4,C.white,'center',{body:1,ol:C.ink,lw:1.8})}
 function hpTag(s,x,y){const w=textW(s,8)+7;pill(x-w/2-.8,y-.8,w+1.6,10.8,C.ink,3);pill(x-w/2,y,w,9.2,C.foeHat,2.4);say(s,x,y+5,8,C.white,'center')}
 function bar(x,y,w,h,p,c,bg=C.coal){pill(x,y,w,h,bg);if(p>0)pill(x,y,Math.max(h,w*p),h,c)}
 /* ---------- brutes and bosses: drawn from moving parts (see rigOf in sprites.js) ----------
@@ -264,6 +267,10 @@ function drawRival(){
   const slide=w>room?(1-Math.cos(Math.min(1,Math.max(0,(T%9-1.5)/3))*Math.PI+(T%9>6?Math.min(1,(T%9-6)/3)*Math.PI:0)))/2*(w-room):0; // long names slide across and back
   say(r.name,4-slide,282.8,6.8,r.passed?C.ink:C.white,'left',{body:1});ctx.restore();
 }
+// How to play shrinks to fit above the buttons, whose height depends on the screen and the phone's text size. Measured a few times a second
+let howK=1,howN=0;
+function howFit(){if(howN++%15)return;const p=ui.className==='bottom'&&ui.querySelector('.pn');if(!p)return;
+  const c=cv.getBoundingClientRect(),top=(p.firstElementChild.getBoundingClientRect().top-c.top)/c.height*H;howK=clamp((top-2.5-138)/71,.5,1)}
 function titleArt(){
   const bobs=i=>Math.abs(Math.sin(T*7+i*1.9))*1.6;
   say('Force',80,39,38,C.gold,'center',{ol:C.ink,lw:8});say('Multiplier',80,70,31,C.squad,'center',{ol:C.ink,lw:8});
@@ -273,9 +280,10 @@ function titleArt(){
   for(let i=0;i<9;i++)put(RED[i%3][(i+Math.floor(T*8))&1],98+(i%5)*9+(i>4?4:0),(i>4?112:104)-bobs(i+3));
   drawRig({type:'warlord',wp:T*5.5,wk:1},80,126,40);
   // how to play
+  howFit();ctx.save();ctx.translate(80,138);ctx.scale(howK,howK);ctx.translate(-80,-138);
   pill(9,138,142,71,C.slate,6);pill(9.7,138.7,140.6,69.6,C.panel,5.4);
   for(let i=0;i<3;i++)put(BLUE[(i+Math.floor(T*6))&1],14+i*6,139.6+(i%2));
   ctx.drawImage(PLUS||(PLUS=plusArt()),18,154.4,14,12.6);put(GAT[Math.floor(T*20)&3],22,166.4,6.9,15);for(let i=0;i<2;i++)put(RED[i][Math.floor(T*6)&1],16+i*8,180);put(LOCK,20.4,194,11.4,12.7);
-  ['Drag to move your squad','Catch the +1 banners','Grab Gatling guns','Mow down the red legion','Break locks for bonuses'].forEach((s,i)=>say(s,42,146.8+i*13.3,8,[C.white,C.squadHi,C.hot,C.foe,C.gold][i],'left',{body:1}));
+  ['Drag to move your squad','Catch the +1 banners','Grab Gatling guns','Mow down the red legion','Break locks for bonuses'].forEach((s,i)=>say(s,42,146.8+i*13.3,8,[C.white,C.squadHi,C.hot,C.foe,C.gold][i],'left',{body:1}));ctx.restore();
   say('20 stages to Neon City'+(bestScore?' · Your best '+num(bestScore):''),80,132.6,6,C.white,'center',{body:1,ol:C.ink});
 }

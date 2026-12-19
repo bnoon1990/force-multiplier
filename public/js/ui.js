@@ -29,16 +29,17 @@ function pauseGame(){if(st!=='play')return;if(net){netMenu();return}st='pause';s
   el('button',{class:'alt',text:'End run',on:()=>{st='over';showOver(true)}})]))}
 
 /* ---------- names for the high scores: up to 20 characters, any language, punctuation and emoji ---------- */
-const NAME_MAX=20;
+const NAME_MAX=20,TEAM_MAX=24;
 // Drops control, invisible and text-direction characters, and stacks of accents that would spill over other rows
-const cleanName=v=>Array.from(String(v).replace(/\s/g,' ').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/ {2,}/g,' ').trimStart()).slice(0,NAME_MAX).join('');
+const cleanName=(v,max=NAME_MAX)=>Array.from(String(v).replace(/\s/g,' ').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/ {2,}/g,' ').trimStart()).slice(0,max).join('');
+// a box for a name that tidies as you type, with a count of the characters used
+function nameInput(value,max,props){const inp=el('input',{autocomplete:'off',spellcheck:'false',enterkeyhint:'done',...props}),left=el('span',{class:'dim'}),tally=()=>{left.textContent=Array.from(inp.value).length+'/'+max};
+  const tidy=()=>{const v=cleanName(inp.value,max);if(v!==inp.value){const p=cleanName(inp.value.slice(0,inp.selectionStart),max).length;inp.value=v;try{inp.setSelectionRange(p,p)}catch(e){}}tally()};
+  inp.value=value;tally();inp.addEventListener('input',e=>{if(!e.isComposing)tidy()});inp.addEventListener('compositionend',tidy);return{inp,left}}
 let myName='';try{myName=cleanName(localStorage.getItem('dr_name')||'')}catch(e){}
 function showOver(quit){if(party){showPartyOver(quit);return}
   if(score>bestScore){bestScore=score;try{localStorage.setItem('dr_bestscore',score)}catch(e){}}
-  const inp=el('input',{id:'nm',placeholder:'Your name',autocomplete:'off',spellcheck:'false',enterkeyhint:'done'});
-  const left=el('span',{class:'dim'}),tally=()=>{left.textContent=Array.from(inp.value).length+'/'+NAME_MAX};
-  const tidy=()=>{const v=cleanName(inp.value);if(v!==inp.value){const p=cleanName(inp.value.slice(0,inp.selectionStart)).length;inp.value=v;try{inp.setSelectionRange(p,p)}catch(e){}}tally()};
-  inp.value=myName;tally();inp.addEventListener('input',e=>{if(!e.isComposing)tidy()});inp.addEventListener('compositionend',tidy);
+  const{inp,left}=nameInput(myName,NAME_MAX,{id:'nm',placeholder:'Your name'});
   const status=el('p',{class:'dim',role:'status',text:''}),ts=el('div',{class:'ts'});
   const sub=el('button',{class:'go',text:'Add to high scores'});
   const send=async()=>{if(sub.disabled)return;const n=cleanName(inp.value).trim();if(!n){inp.focus();status.textContent='Type a name or message first';return}
@@ -114,18 +115,22 @@ const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
 async function loadRows(when='all'){
   try{const{rows}=await api('scores'+(when==='today'?'?when=today':''));if(Array.isArray(rows))return{online:true,rows:rows.map(v=>({name:cleanName(v.name||'?')||'?',score:+v.score||0,crown:!!v.crown,me:!!v.me}))}}catch(e){}
   return{online:false,rows:localScores().filter(r=>when!=='today'||r.at&&isToday(r.at)).slice(0,20).map(r=>({...r,name:cleanName(r.name)||'?'}))}}
+// the party board: each team's furthest stage, then the score per player. It lives on the server only
+async function loadTeams(when){
+  try{const{rows}=await api('teams'+(when==='today'?'?when=today':''));if(Array.isArray(rows))return{online:true,rows:rows.map(v=>({name:cleanName(v.name||'?',TEAM_MAX)||'?',score:+v.score||0,crown:!!v.crown,me:!!v.me,sub:(+v.people||2)+' players · '+(v.level>LAST?'bonus stage '+(v.level-LAST):'stage '+(+v.level||1))}))}}catch(e){}
+  return{online:false,rows:[]}}
 const scoreRow=(r,i,me)=>el('li',{class:(me?'me':'')+(i<3?' top':'')},[el('span',{class:'n',text:String(i+1)}),
-  el('span',{class:'who',text:r.name},[r.crown?el('i',{class:'cr',role:'img','aria-label':'campaign cleared'}):null]),el('span',{class:'s',text:num(r.score)})]);
-// two tabs, today's and all time; mine is the score just posted, so it can be picked out on a table kept on this device
-async function showBoard(mine,when='today'){
+  el('span',{class:'who',text:r.name},[r.crown?el('i',{class:'cr',role:'img','aria-label':'campaign cleared'}):null,r.sub?el('small',{text:r.sub}):null]),el('span',{class:'s',text:num(r.score)})]);
+// solo or parties, and for each today's and all time; mine is the score just posted, so it can be picked out on a table kept on this device
+async function showBoard(mine,when='today',kind='solo'){const solo=kind==='solo';
   const list=el('ol'),note=el('p',{class:'dim',text:'Loading...'});
-  const tab=(k,t)=>el('button',{class:'tab'+(k===when?' on':''),role:'tab','aria-selected':String(k===when),text:t,on:()=>{if(k!==when)showBoard(mine,k)}});
-  showUI(el('div',{class:'pn'},[el('h2',{text:'High scores'}),el('div',{class:'tabs',role:'tablist'},[tab('today','Today'),tab('all','All time')]),note,list,
-    el('div',{class:'row'},[el('button',{class:'go',text:'Play',on:newRun}),el('button',{class:'alt',text:'Menu',on:showTitle})])]));
-  const{rows,online}=await loadRows(when);let found=online;
-  note.textContent=(when==='today'?'Best scores today':'Best scores ever')+(online?'':' · saved on this device only');
+  const tab=(k,t,on,go)=>el('button',{class:'tab'+(on?' on':''),role:'tab','aria-selected':String(on),text:t,on:()=>{if(!on)go()}}),by=(k,t)=>tab(k,t,k===when,()=>showBoard(mine,k,kind)),of=(k,t)=>tab(k,t,k===kind,()=>showBoard(mine,when,k));
+  showUI(el('div',{class:'pn'},[el('h2',{text:'High scores'}),el('div',{class:'tabs',role:'tablist','aria-label':'Who'},[of('solo','Solo'),of('party','Parties')]),el('div',{class:'tabs small',role:'tablist','aria-label':'When'},[by('today','Today'),by('all','All time')]),note,list,
+    el('div',{class:'row'},[el('button',{class:'go',text:solo?'Play':'Play with friends',on:()=>solo?newRun():showParty()}),el('button',{class:'alt',text:'Menu',on:showTitle})])]));
+  const{rows,online}=await(solo?loadRows(when):loadTeams(when));if(!list.isConnected)return;let found=online;
+  note.textContent=(when==='today'?'Best scores today':'Best scores ever')+(solo?online?'':' · saved on this device only':online?': furthest stage, then score per player':'. No connection, so they can’t be shown');
   list.replaceChildren(...(rows.length?rows.map((r,i)=>{const me=online?r.me:!found&&mine&&r.name===mine.name&&r.score===mine.score;if(me)found=true;return scoreRow(r,i,me)})
-    :[el('li',{class:'none',text:when==='today'?'No scores yet today. Be the first!':'No scores yet. Be the first!'})]));
+    :[el('li',{class:'none',text:!solo?online?'No teams yet'+(when==='today'?' today':'')+'. Be the first!':'':when==='today'?'No scores yet today. Be the first!':'No scores yet. Be the first!'})]));
   const m=list.querySelector('.me');if(m)m.scrollIntoView({block:'center'})}
 
 /* ---------- next to pass: the live strip along the bottom of the game ---------- */

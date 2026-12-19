@@ -4,7 +4,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { player, newCode } from './player.mjs';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'party-')), port = 8798, base = `http://127.0.0.1:${port}`, log = fs.openSync(path.join(dir, 'log'), 'w');
 execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '-c', 'dev/wrangler.jsonc', '--persist-to', dir], { stdio: 'pipe', env: { ...process.env, CI: '1' } });
-const server = spawn('npx', ['wrangler', 'dev', '-c', 'dev/wrangler.jsonc', '--port', port, '--persist-to', dir], { stdio: ['ignore', log, log], detached: true });
+const server = spawn('npx', ['wrangler', 'dev', '-c', 'dev/wrangler.jsonc', '--port', port, '--inspector-port', port + 1000, '--persist-to', dir], { stdio: ['ignore', log, log], detached: true });
 let failed = 0; const check = (what, ok, more = '') => { if (!ok) failed++; console.log((ok ? 'ok    ' : 'FAIL  ') + what + (more !== '' ? '  (' + more + ')' : '')) };
 const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(40) } return false };
 const join = async (code, names, lag = 0) => { const all = names.map(() => player(base)); for (let i = 0; i < all.length; i++) { all[i].join(code, names[i], lag); await until(() => all[i].NET.party) } return all };

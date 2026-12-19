@@ -4,8 +4,8 @@ export const NAME_MAX = 20, LAST = 20;
 const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 
 // The same tidying as cleanName in public/js/ui.js, done again here because a browser can send anything
-export const cleanName = v => Array.from(String(v).slice(0, 400).replace(/\s/g, ' ').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu, '')
-  .replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/ {2,}/g, ' ').trim()).slice(0, NAME_MAX).join('').trim();
+export const cleanName = (v, max = NAME_MAX) => Array.from(String(v).slice(0, 400).replace(/\s/g, ' ').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu, '')
+  .replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/ {2,}/g, ' ').trim()).slice(0, max).join('').trim();
 const link = /https?:|www\.|\b[\p{L}\p{N}-]+\.(com|net|org|io|gg|co|uk|xyz|ru|cn|tv|me|app|dev|link|shop|site|online|club|info|biz)\b/iu;
 export const nameOk = n => n.length > 0 && !link.test(n) && !rude.hasMatch(n);
 

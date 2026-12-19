@@ -1,6 +1,6 @@
 # Multiplayer plan: up to four squads on one wide road
 
-Status, 19 December 2026: live, with online parties for up to four (steps 1 to 6 below, apart from what is listed here). Not built: quick match, the QR code, the co-op score table, fixed shouts and the TV view. This page is the plan as it was written, with results added.
+Status, 19 December 2026: live, with online parties for up to four (steps 1 to 6 below, apart from what is listed here). Not built: quick match, the QR code, fixed shouts and the TV view. This page is the plan as it was written, with results added.
 
 ## The short version
 
@@ -89,7 +89,7 @@ So: start with a WebSocket, and keep sending and receiving in `net.js` alone so 
 | Event | What happens |
 | --- | --- |
 | Phone locks or signal drops | The computer plays the squad until the stage ends. The browser reconnects by itself, and reloading the page puts you back in your own squad |
-| Someone leaves for good | The computer plays their squad to the end of the stage, marked (bot). The next stage is built for the players left |
+| Someone leaves for good | The computer plays their squad to the end of the stage, with a small robot beside their name, the same as any computer teammate. The next stage is built for the players left |
 | The person who made the party leaves | Nothing. Anyone in the party can press Start |
 | Between stages | The next stage starts when everyone is ready, or 20 seconds after the first person is. Nobody is in charge, so nobody can hold the others up |
 | Everyone leaves the page, to send the link for example | The party is kept for 10 minutes |
@@ -135,7 +135,7 @@ Keep Play as it is, one tap. Add one button below it rather than a "single or mu
 - **Start a party** makes the room and the code at once. Share link opens the phone's own share sheet.
 - **The link** goes straight to the party. Friends never type the code.
 - **Six digits** are easy to read out over voice chat and type on a phone. Codes die with the party, and the existing rate limit stops people guessing them.
-- **Quick match** fills open parties first. After 15 seconds it starts with whoever is there, and others can drop in between stages. With few players online it will often find nobody, so hide it until there is enough traffic.
+- **Quick match** fills open parties first. After 15 seconds it starts with whoever is there, and others can drop in between stages. With few players online it will often find nobody, so hide it until there is enough traffic. When nobody is around, ask: "Nobody's around right now", with **Play with computer teammates** and **Keep waiting**. Never put someone with computer teammates without asking.
 - **No chat.** Names already pass the name filter. A few fixed shouts ("Help left!", "Gun here!") cover the rest and need no moderating.
 
 ## The road
@@ -173,7 +173,7 @@ This is your two hammered lanes. Each needs two squads at its peak, and four pla
 - **Fat loads** come down two lanes at once with four players, with only one Gatling gun.
 - **Bosses** get 0.85 times the health per player and swing at the nearest squad. Stages with three or four players get two mid-stage bosses.
 - **If your squad is wiped out** you are down, not out. A friend stands on your flag for 3 seconds and gives you a quarter of their soldiers. The run ends when everyone is down.
-- **Scores** go on a separate co-op table showing the party's names.
+- **Scores** go on a separate co-op table. *Built (`worker/teams.js`): the player who has been in the party longest gives the team one name, up to 24 characters. Teams are ranked by stage, then by score per player, so a pair can beat a group of four. A run counts from stage 1 to the first defeat, with at least two people.*
 
 **After testing,** the heavy marches ask a little less: 1.1 squads with two players, 1.3 with three or four at stage 20. Each fat load now brings its own Gatling gun, because two loads and one gun was unfair rather than hard. Results, 8 to 10 runs a stage:
 
@@ -213,7 +213,7 @@ Each step can be played, and stopped after, without touching the live game.
 2. **Widen the road.** Four squads on one computer, three of them bots. This answers the real question, whether it is fun, before any network code exists. *Done.*
 3. **Balance it** with the four-bot test. *Done for bots.*
 4. **Add the room** and play it over your wifi with `npm run dev:phone`: laptop and phones together. *Done. Tested with simulated players and real browsers, not yet with people.*
-5. **Add the party screens,** rejoining, and the co-op table. *Done except the table.*
+5. **Add the party screens,** rejoining, and the co-op table. *Done.*
 6. **Test on Cloudflare** at a separate address, for server speed, delay and the message count above. *Done: 16 to 29 ms there and back from a UK home connection, no errors. After 112,000 messages in two minutes parties still worked, but Cloudflare's own count had not caught up, so the 20 to 1 question is still open.*
 7. **Quick match and TV view,** if people are playing parties.
 

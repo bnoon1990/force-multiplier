@@ -1,8 +1,33 @@
 # Changelog
 
-Versions before 1.0 were called Pixel Legion.
+What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
-## Next
+## 1.2 (2026-12-19)
+
+### Party high scores
+- Parties have a board of their own, beside the solo one, for today and all time. It ranks by the stage a party reached, then by score per player, so a pair can beat a party of four.
+- One name for the whole team, up to 24 characters, chosen by whoever has been in the party longest. A run counts from stage 1 to the first defeat, with at least two people playing.
+- After a defeat a party can try the stage again for fun, or start again from stage 1 for another go at the board.
+
+### Who is playing
+- A small robot sits beside the name of any squad the computer is playing: computer teammates, and friends who have left or lost their connection. When someone takes over a computer's squad, the game says who is here.
+
+### Fixes
+- On smaller phones the how-to-play text on the title screen no longer runs into the Play button.
+- The version number is on the About page.
+
+## 1.1 (2026-12-19)
+
+### Play with friends
+- Online parties for up to four squads on one wide road, each on their own phone or computer. Start a party and send the link or the six-digit code.
+- The road, the marches and the bosses grow with the party. On a phone the view follows your squad, and a strip along the top shows the whole road.
+- If your squad falls, a friend can stand by your flag to bring you back.
+- Computer teammates can fill the empty places. If someone loses their connection the computer plays for them until they are back.
+- The server plays the game and every screen follows it, so the screens agree and the party carries on if anyone leaves.
+
+## 1.0 (2026-12-18)
+
+The first public version, at forcemultipliergame.com.
 
 ### About and privacy
 - A short About and privacy page, linked from the title screen and the big-screen panel: what the game keeps (very little), Cloudflare's part, and an email address for having a name removed.
@@ -59,7 +84,10 @@ Versions before 1.0 were called Pixel Legion.
 - The end of a game is simpler: it says where your score would land ("That's #3 today and #12 of all time") and asks for your name on the high scores
 - Turnstile, Cloudflare's invisible check that a person is posting, protects every score. It only shows a box to tick when Cloudflare is unsure
 
-## 1.0: Dopamine Rush
+## 0.9: Dopamine Rush (2026-12-17)
+
+Never public.
+
 - New name, icon and share image
 - Shared high scores on Cloudflare. The server checks each score against the length of the run, and refuses rude names and links
 - Fonts are served with the game, so the page loads nothing from other sites
@@ -91,6 +119,9 @@ Versions before 1.0 were called Pixel Legion.
 - All colours and fonts live in `js/theme.js`, ready for themed editions
 
 ## 0.8 (2026-12-14)
+
+Versions 0.1 to 0.8 were called Pixel Legion.
+
 - 20-stage campaign in four acts, with a story line before each stage, an intro and an ending
 - Stage 20 final boss: the Warlord returns, bigger, cycling through every boss attack
 - Endless mode after the ending; clearing the campaign adds 5,000 points and a crown on the high-score table

@@ -5,9 +5,11 @@
    POST /api/run     opens a run when a game starts, returns { run, key }: key is the public Turnstile site key
    POST /api/stage   { run, level, score } after each stage won, returns { ok } or { error }: the server follows the game as it goes
    GET  /api/scores  the top 20 of all time; /api/scores?when=today the top 20 today (by the date in London)
+   GET  /api/teams   the party board, the same way (see teams.js). Parties add to it from their rooms
    POST /api/scores  { run, name, score, level, crown, ts }, returns { ok } or { error }. ts is a Turnstile token: no score is saved without one
    The X-Player header is a random id made by the browser. Only its hash is stored. */
 import { cleanName, nameOk, scoreOk, gainOk, STAGE_MIN, LAST } from './rules.js';
+import { dayOf, hashOf, teamBoard } from './teams.js';
 import { closed, isOpen, note, passOk, whoIs } from './limits.js';
 export { Room } from './room.js';
 
@@ -22,13 +24,8 @@ async function human(env, token, ip) {
 }
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-async function playerOf(req) {
-  const id = req.headers.get('x-player') || '';
-  if (!uuid.test(id)) return null;
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)))].map(b => b.toString(16).padStart(2, '0')).join('');
-}
+const playerOf = req => hashOf(req.headers.get('x-player'));
 
-const dayOf = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(t); // 2026-12-17
 async function board(env, player, when) {
   const q = when === 'today'
     ? env.DB.prepare('SELECT player, name, score, crown FROM today WHERE day = ? ORDER BY score DESC, at LIMIT ?').bind(dayOf(Date.now()), TOP)
@@ -111,6 +108,7 @@ export default {
       const { success } = await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'local' });
       if (!success) return json({ error: 'busy' }, 429);
       if (pathname === '/api/scores' && req.method === 'GET') return await board(env, await playerOf(req), new URL(req.url).searchParams.get('when'));
+      if (pathname === '/api/teams' && req.method === 'GET') return json({ rows: await teamBoard(env, await playerOf(req), new URL(req.url).searchParams.get('when')) });
       if (pathname === '/api/scores' && req.method === 'POST') return await post(req, env, await playerOf(req));
       if (pathname === '/api/run' && req.method === 'POST') return await openRun(env);
       if (pathname === '/api/stage' && req.method === 'POST') return await stage(req, env);

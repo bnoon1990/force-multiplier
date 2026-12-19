@@ -4,7 +4,7 @@
    reaches the server. So your squad moves at once, and what you see yourself catch is what the server sees you catch.
    Only send(), connect() and the message handler know that this is a WebSocket, so another kind of connection could take its place */
 const SEND_MS=66,PING_MS=1000,RETRY=30;        // ms between moves sent; ms between delay checks; seconds to keep trying to get back in
-const NET={sock:null,code:'',token:'',want:false,party:null,byId:new Map(),rtt:.05,rtts:[],base:[],sentX:null,sentAt:0,tries:0,lag:0,inB:0,outN:0,fixes:0,caught:0,lost:0,served:0,audit:null,old:null,whole:null,cut:false,goAt:0,clock:0,screen:''};
+const NET={sock:null,code:'',token:'',want:false,party:null,byId:new Map(),rtt:.05,rtts:[],base:[],sentX:null,sentAt:0,tries:0,lag:0,inB:0,outN:0,fixes:0,caught:0,lost:0,served:0,audit:null,old:null,whole:null,cut:false,goAt:0,asked:'',clock:0,screen:''};
 const netNow=()=>performance.now();
 // NET.lag: pretend delay for testing, in ms there and back, with some unevenness
 // each way keeps its messages in order, as a real connection does
@@ -39,8 +39,9 @@ function netLeave(){netSend({t:'bye'});NET.want=false;const s=NET.sock;NET.sock=
 function netSaid(m){
   if(m.t==='p'){NET.rtts.push((netNow()-m.p)/1000);if(NET.rtts.length>12)NET.rtts.shift();const r=[...NET.rtts].sort((a,b)=>a-b);
     NET.rtt=Math.min(.6,(r[0]+r[r.length>>1])/2)} // the quickest there and back, plus the usual hold-up one way
-  else if(m.t==='party'){const was=NET.party;NET.party=m;NET.goAt=m.go?netNow()+m.go:0;if(net)netWho(was,m);if(NET.cut){NET.cut=false;if(m.phase!=='play')NET.screen='wait'}if(NET.screen==='lobby'||NET.screen==='wait')showLobby()}
-  else if(m.t==='start')netStart(m);
+  else if(m.t==='party'){const was=NET.party;NET.party=m;NET.goAt=m.go?netNow()+m.go:0;if(net)netWho(was,m);if(NET.cut){NET.cut=false;if(m.phase!=='play'&&NET.screen!=='leaving')NET.screen='wait'}refreshTeam();if(NET.screen==='lobby'||NET.screen==='wait')showLobby()}
+  else if(m.t==='start'){if(NET.screen!=='leaving')netStart(m)}
+  else if(m.t==='named')teamSays(m.bad==='name'?'That name can’t go on the board. Try another.':'Couldn’t save it. Try again.');
   else if(m.t==='no'){NET.want=false;netLeave();showParty(({full:'That party is full.',idle:'The party closed because nobody was playing.',long:'The party closed after three hours. Start another to keep going.',spent:WHY.spent})[m.why]||'No party has that code. Check it, or start your own.')}
   else if(m.t==='spent')showSpent(m.wrong)
   else if(m.t==='win'&&net){score=m.score;st='win';lvl=m.lvl;foes=foes.filter(e=>e.k!=='B');[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*110));setTimeout(()=>netBetween(m),1500)}
@@ -54,9 +55,10 @@ function netStart(m){
   SC=null;NET.screen='play';NET.base=[];NET.byId=new Map();NET.sentX=null;NET.whole=null;NET.caught=NET.lost=0;RUN=rivals=null;
   makeParty(m.names.length);net=1;squads.forEach((q,i)=>{q.name=m.names[i];q.bot=false});me=squads[m.you];
   crowned=0;start(m.lvl);events=[];initAudio()}
-// someone left or dropped out, or is back: their name says so, as the computer plays their squad until the stage ends
-function netWho(was,m){if(m.phase!=='play')return;squads.forEach((q,i)=>{const p=m.list[i],o=was?.list[i];if(!p)return;q.name=p.name+(p.auto?' (bot)':'');
-  if(q!==me&&o&&!!o.auto!==!!p.auto&&!p.bot&&!q.down)pops.push({x:q.x,y:PY-32,s:p.name+(p.left?' left':p.auto?' is away':' is here'),l:1.8,c:p.auto?C.gold:C.goodHi,z:11})})}
+// who is playing each squad. If someone leaves or drops out, the computer plays theirs until the stage ends, with a robot beside the name
+const byRobot=p=>p.bot||p.auto;
+function netWho(was,m){if(m.phase!=='play')return;squads.forEach((q,i)=>{const p=m.list[i],o=was?.list[i];if(!p)return;q.name=p.name;q.auto=byRobot(p);
+  if(q!==me&&o&&was.phase==='play'&&byRobot(o)!==byRobot(p)&&!q.down)pops.push({x:q.x,y:PY-32,s:p.name+(p.left?' left':p.auto?' is away':' is here'),l:1.8,c:p.auto?C.gold:C.goodHi,z:11})})}
 // between stages: the next one starts when everyone is ready, or when this runs out. It shows on the story's button, and on the waiting screen
 const startClock=()=>setInterval(()=>{if(!NET.goAt||!NET.want)return;const s=Math.max(0,Math.ceil((NET.goAt-netNow())/1000)),b=document.querySelector(NET.screen==='story'||NET.screen==='over'?'#ui .go':'#ui .soon');
   if(!b)return;if(b.className==='soon')b.textContent='Starting in '+s;else{b.dataset.say=b.dataset.say||b.textContent;b.textContent=b.dataset.say+' ('+s+')'}},250);
@@ -133,29 +135,52 @@ function showParty(note,invite){
   if(!invite)asked=api('party').then(r=>{if(!start.isConnected)return;TS_KEY=r.key||TS_KEY;if(r.state)show(r.state);else humanCheck(ts,'party')},()=>{})}
 async function shareParty(e){const b=e.currentTarget,url=partyLink();
   try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:'Force Multiplier',text:'Join my party',url});else{await navigator.clipboard.writeText(url);b.textContent='Link copied'}}catch(x){if(x.name!=='AbortError')b.textContent=url}}
+/* the party board. The leader, whoever has been in the party longest, names the team once there is a result to save; everyone else sees who is doing it */
+const isLead=()=>{const p=NET.party;return!!p&&p.lead===p.you},unsaved=()=>{const b=NET.party?.best;return b&&!b.name?b.lvl+'/'+b.per:''};
+let teamName='';try{teamName=cleanName(localStorage.getItem('dr_team')||'',TEAM_MAX)}catch(e){}
+function teamSays(t){const s=document.querySelector('.team .say');if(s)s.textContent=t;const b=document.querySelector('.team button');if(b)b.disabled=false}
+function teamBox(){const d=el('div',{class:'team'});d.was=null;fillTeam(d);return d}
+function fillTeam(d){const p=NET.party,b=p?.best,key=!b?'':b.name?'saved':isLead()?'lead':'other'+p.lead;if(key===d.was)return;d.was=key; // only when it changes, so a name being typed is left alone
+  if(!b){d.replaceChildren();return}
+  if(b.name){d.replaceChildren(el('p',{class:'land',text:b.name+' is on the board: #'+b.place+' today'}));return}
+  const got=el('p',{class:'dim',text:'Your team’s best: '+(b.crown?'story complete':'stage '+b.lvl)+', '+num(b.per)+' points each'});
+  if(!isLead()){d.replaceChildren(got,el('p',{class:'dim',text:(p.list[p.lead]?.name||'Someone')+' is naming the team...'}));return}
+  NET.asked=unsaved();const{inp,left}=nameInput(teamName,TEAM_MAX,{id:'tm',placeholder:'Team name'}),add=el('button',{text:'Add to high scores'}),say=el('p',{class:'dim say',role:'status',text:''});
+  const send=()=>{const n=cleanName(inp.value,TEAM_MAX).trim();if(add.disabled)return;if(!n){inp.focus();say.textContent='Give the team a name first';return}teamName=n;try{localStorage.setItem('dr_team',n)}catch(e){}
+    add.disabled=true;say.textContent='Saving...';netSend({t:'name',name:n,id:PID});setTimeout(()=>{if(add.isConnected&&add.disabled)teamSays('Couldn’t save it. Try again.')},6000)};
+  add.addEventListener('click',send);inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)send()});
+  d.replaceChildren(got,el('div',{class:'lab'},[el('label',{for:'tm',text:'Team name for the high scores'}),left]),inp,add,say)}
+function refreshTeam(){const d=document.querySelector('#ui .team');if(d)fillTeam(d)}
+// leaving with a result the leader hasn't been asked about yet: the last chance to put it on the board
+function quitParty(){if(NET.sock&&isLead()&&unsaved()&&unsaved()!==NET.asked){const playing=net;NET.screen='leaving';net=0;st='over';if(playing)netSend({t:'away',on:true});
+    showUI(el('div',{class:'pn'},[el('h2',{text:'Before you go'}),teamBox(),el('button',{class:'alt',text:'Leave',on:()=>{netLeave();showTitle()}})]));return}
+  netLeave();showTitle()}
 // the party before the first stage, and while waiting for friends between stages
 function showLobby(){const p=NET.party;if(!p)return;const lobby=p.phase==='lobby',you=p.list[p.you]||{},free=p.list.length<4,bots=p.list.some(m=>m.bot);
   const go=()=>{NET.screen='wait';netSend({t:'go'})};
   showUI(el('div',{class:'pn lobby'},[el('h2',{text:lobby?'Your party':stageName(p.lvl)}),
     el('p',{class:'code',text:p.code.slice(0,3)+' '+p.code.slice(3)}),
-    el('ul',{class:'who4'},p.list.map((m,i)=>{const li=el('li',{},[el('i',{class:'dot',style:'background:'+TEAM_C[i][0]}),el('b',{text:m.name+(i===p.you?' (you)':'')}),el('span',{class:'dim',text:m.bot?'computer':!m.here?'gone':m.ready?'ready':''})]);return li})),
+    el('ul',{class:'who4'},p.list.map((m,i)=>{const li=el('li',{},[el('i',{class:'dot',style:'background:'+TEAM_C[i][0]}),el('b',{text:m.name+(i===p.you?' (you)':'')},[byRobot(m)?el('img',{class:'bot',src:ROBOT.toDataURL(),alt:' (computer)'}):null]),el('span',{class:'dim',text:m.bot?'computer':!m.here?'gone':m.ready?m.from1?'from stage 1':'ready':''})]);return li})),
     p.phase==='play'?el('p',{class:'dim',text:'They’re in the middle of a stage. You’ll join them at the next one.'})
       :lobby?el('button',{class:'go',text:p.list.length<2?'Waiting for friends...':'Start',...(p.list.length<2?{disabled:''}:{}),on:go})
       :you.ready?el('p',{class:'dim',text:'Waiting for '+(p.list.filter(m=>!m.ready&&!m.bot&&m.here).map(m=>m.name).join(', ').replace(/, ([^,]*)$/,' and $1')||'the others')+'...'},[el('br'),el('b',{class:'soon'})])
       :el('button',{class:'go',text:'Ready',on:go}),
     free&&p.phase!=='play'?el('button',{text:'Share link',on:shareParty}):null,
     p.phase==='play'?null:el('div',{class:'row'},[free?el('button',{class:'alt',text:'+ Computer',on:()=>netSend({t:'bot',n:1})}):null,bots?el('button',{class:'alt',text:'− Computer',on:()=>netSend({t:'bot',n:-1})}):null]),
-    el('button',{class:'alt',text:'Leave',on:()=>{netLeave();showTitle()}})]))}
-const netReady=()=>{NET.screen='wait';netSend({t:'go'});showLobby()};
+    el('button',{class:'alt',text:'Leave',on:quitParty})]))}
+const netReady=from=>{NET.screen='wait';netSend(from===1?{t:'go',from:1}:{t:'go'});showLobby()};
 function netBetween(m){if(!net||st!=='win'||NET.screen!=='play')return;const nx=m.lvl+1;NET.screen='story';
-  if(SCENES[m.lvl===LAST?'end':nx]&&m.lvl<=LAST)playScene(m.lvl===LAST?'end':nx,m.lvl===LAST?'Play on together':'Ready for stage '+nx,netReady,m.lvl);
+  if(SCENES[m.lvl===LAST?'end':nx]&&m.lvl<=LAST)playScene(m.lvl===LAST?'end':nx,m.lvl===LAST?'Home at last':'Ready for stage '+nx,m.lvl===LAST?netEnding:()=>netReady(),m.lvl);
   else{NET.screen='wait';showLobby()}}
+// the whole story done: name the team, and play on if you like
+function netEnding(){NET.screen='over';netPanel('The city is free','All 20 stages cleared together',el('p',{class:'big',text:num(score)}),teamBox(),el('button',{class:'go',text:'Play on: bonus stages',on:()=>netReady()}))}
 function netOver(m){if(!net||st!=='over'||NET.screen!=='play')return;NET.screen='over';
-  netPanel('Defeated','Every squad was overrun',el('p',{class:'big',text:num(m.score)}),el('p',{class:'dim',text:stageName(m.lvl)+' · '+num(runKills)+' helmets knocked off together'}),el('button',{class:'go',text:'Try stage '+m.lvl+' again',on:netReady}))}
+  netPanel('Defeated','Every squad was overrun',el('p',{class:'big',text:num(m.score)}),el('p',{class:'dim',text:stageName(m.lvl)+' · '+num(runKills)+' helmets knocked off together'}),teamBox(),el('button',{class:'go',text:'Try stage '+m.lvl+' again',on:()=>netReady()}),
+    m.lvl>1?el('button',{text:'Start again from stage 1',on:()=>netReady(1)}):null,m.lvl>1?el('p',{class:'dim',text:'High-score runs start from stage 1'}):null)}
 // the game can't stop for one player, so this only covers the middle of the screen
 function netMenu(){if(!ui.hidden){hideUI();return}
   showUI(el('div',{class:'pn'},[el('h2',{text:'Party '+NET.code.slice(0,3)+' '+NET.code.slice(3)}),el('p',{class:'dim',text:'The game carries on while this is open. Delay to the server: '+Math.round(NET.rtt*1000)+' ms'}),el('button',{class:'go',text:'Back to the game',on:hideUI}),
-    el('button',{text:'Music: '+(musOn?'on':'off'),on:e=>{toggleMusic();e.target.textContent='Music: '+(musOn?'on':'off')}}),el('button',{text:'Share link',on:shareParty}),el('button',{class:'alt',text:'Leave party',on:()=>{netLeave();showTitle()}})]))}
+    el('button',{text:'Music: '+(musOn?'on':'off'),on:e=>{toggleMusic();e.target.textContent='Music: '+(musOn?'on':'off')}}),el('button',{text:'Share link',on:shareParty}),el('button',{class:'alt',text:'Leave party',on:quitParty})]))}
 // a locked phone or another tab: the computer plays until you are back, then everything is fetched afresh
 document.addEventListener('visibilitychange',()=>{if(!net)return;netSend({t:'away',on:document.hidden});if(!document.hidden&&st==='play')netSend({t:'sync'})});
 const inviteOf=()=>/^#(\d{6})$/.exec(location.hash)?.[1]||'';

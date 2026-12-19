@@ -6,7 +6,7 @@
 
 A lane shooter for the browser. Your squad holds the bottom of the screen and fires by itself: grab +1 banners, pick up Gatling guns, mow down the marching columns, break padlocks for big bonuses and beat a different boss in each of 20 stages, from a quiet village to a neon city. There are shared high scores for today and all time.
 
-**Play with friends:** up to four squads share one wide road, each on their own phone or computer. Start a party and send the link.
+**Play with friends:** up to four squads share one wide road, each on their own phone or computer. Start a party and send the link. Teams have a high-score board of their own.
 
 ## How it's built
 
@@ -41,7 +41,7 @@ npm run friends -- 482913 2 150    # two friends, with a 150 ms delay
 npm run friends                    # they start the party and give you the link
 ```
 
-The DEV menu can add a delay to your own connection. `npm run test:party` plays whole parties without you and checks that every screen agrees with the server. It takes about a minute and a half. `npm run test:limits` checks what keeps parties inside the free daily allowance.
+The DEV menu can add a delay to your own connection. `npm run test:party` plays whole parties without you and checks that every screen agrees with the server. It takes about a minute and a half. `npm run test:limits` checks what keeps parties inside the free daily allowance, and `npm run test:teams` the party high scores.
 
 ## Put it live
 
@@ -89,12 +89,13 @@ npx wrangler d1 execute DB --remote --command "DELETE FROM scores WHERE name = '
 | `worker/` | The score server: `index.js` handles requests, `rules.js` decides which scores and names are allowed |
 | `worker/room.js`, `worker/sim.js` | One online party. The room runs the same game files as the browser, and its copy decides what happens |
 | `worker/limits.js` | Shares out the free daily allowance for parties: 60% for anyone, the rest for people with the password |
+| `worker/teams.js` | The party board: each team's furthest stage, then the score per player |
 | `migrations/` | The database tables |
 | `dev/` | The debug menu. Never deployed |
 | `tools/balance-sim.mjs` | A bot that plays every stage to check difficulty |
 | `tools/party-sim.mjs` | The same for parties |
 | `tools/score-test.mjs` | Tests for the score server (`npm test`) |
-| `tools/party-test.mjs`, `tools/limits-test.mjs`, `tools/friends.mjs` | Tests for online parties and their limits, and simulated friends to play with. All use `tools/player.mjs` |
+| `tools/party-test.mjs`, `tools/limits-test.mjs`, `tools/teams-test.mjs`, `tools/friends.mjs` | Tests for online parties, their limits and their high scores, and simulated friends to play with. All use `tools/player.mjs` |
 
 ## Making a themed edition
 

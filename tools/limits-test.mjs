@@ -6,7 +6,7 @@ import { closed, passOk } from '../worker/limits.js';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'limits-')), port = 8797, base = `http://127.0.0.1:${port}`, log = fs.openSync(path.join(dir, 'log'), 'w'), conf = ['-c', 'dev/wrangler.jsonc', '--persist-to', dir];
 const d1 = (...a) => execFileSync('npx', ['wrangler', 'd1', ...a, ...conf], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1' } }).toString(), sql = q => JSON.parse(d1('execute', 'DB', '--local', '--json', '--command', q))[0].results;
 d1('migrations', 'apply', 'DB', '--local');
-const server = spawn('npx', ['wrangler', 'dev', ...conf, '--port', port, '--var', 'PARTY_IDLE:6', '--var', 'PARTY_EACH:3', '--var', 'PARTY_PASS:short,Open Sesame Please'], { stdio: ['ignore', log, log], detached: true });
+const server = spawn('npx', ['wrangler', 'dev', ...conf, '--port', port, '--inspector-port', port + 1000, '--var', 'PARTY_IDLE:6', '--var', 'PARTY_EACH:3', '--var', 'PARTY_PASS:short,Open Sesame Please'], { stdio: ['ignore', log, log], detached: true });
 let failed = 0; const check = (what, ok, more = '') => { if (!ok) failed++; console.log((ok ? 'ok    ' : 'FAIL  ') + what + (more !== '' ? '  (' + more + ')' : '')) };
 const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(40) } return false };
 const state = async () => (await (await fetch(base + '/api/party')).json()).state, ask = async (body = { ts: 'XXXX.DUMMY.TOKEN.XXXX' }) => { const r = await askParty(base, body); return r.error || 'made ' + r.code };

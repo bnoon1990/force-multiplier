@@ -26,6 +26,7 @@ button:disabled{opacity:.6;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 1px 0 var(--ink)}
 .row{display:flex;gap:10px}.row button{flex:1}
+.bottom .row button{flex:1 1 auto;white-space:nowrap;font-size:1.04em;padding-left:6px;padding-right:6px}
 .lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px;text-align:left}
 .lab label{font-weight:700}
 input{font:inherit;width:100%;box-sizing:border-box;background:var(--ink);color:var(--white);border:3px solid var(--slate);border-radius:10px;padding:10px 12px;margin-top:4px;-webkit-user-select:text;user-select:text}
@@ -53,6 +54,9 @@ li .s{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .ts:empty{display:none}.ts{margin:6px auto 0;width:100%;max-width:300px}
 .tabs{display:flex;gap:6px;margin:4px 0 2px}.tabs button.tab{flex:1;min-height:40px;margin:0;font-size:1em;background:var(--slate);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 3px 0 var(--ink)}
 .tabs button.tab.on{background:var(--squad);color:var(--white)}
+.tabs.small button.tab{min-height:32px;font-size:.86em}
+li .who small{display:block;color:var(--steel);font-size:.8em}
+.team:empty{display:none}.team .say:empty{display:none}.team button{margin-top:8px}
 
 /* the coffee joke: only on a wide screen with a mouse, centred in the space to the right of the game.
    Today's best scores and the keys sit in the space to the left */
@@ -107,5 +111,5 @@ body.party #side,body.party #coffee{display:none}
 /* the party screens */
 .lobby .code{font:400 2.6em/1.1 var(--display);color:var(--gold);letter-spacing:.06em;margin:4px 0 8px}
 .who4{list-style:none;margin:6px 0 2px;padding:0;text-align:left}.who4 li{display:grid;grid-template-columns:auto 1fr auto;gap:10px}
-.who4 .dot{width:.9em;height:.9em;border-radius:50%;border:2px solid var(--ink);align-self:center}
+.who4 .bot{height:1.15em;margin-left:.4em;vertical-align:-.2em}.who4 .dot{width:.9em;height:.9em;border-radius:50%;border:2px solid var(--ink);align-self:center}
 .join{align-items:stretch;margin-top:12px}.join input{margin:0;flex:1.6;min-width:0;font-size:1.1em;letter-spacing:.06em}.join button{margin-top:0}

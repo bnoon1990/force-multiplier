@@ -4,7 +4,7 @@ import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scores-')), port = 8799, base = `http://127.0.0.1:${port}`;
 execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', dir], { stdio: 'pipe', env: { ...process.env, CI: '1' } });
 // Cloudflare's public Turnstile test keys stand in for the real ones: the check passes for any token
-const server = spawn('npx', ['wrangler', 'dev', '--port', port, '--persist-to', dir, '--var', 'TURNSTILE_KEY:1x00000000000000000000AA', '--var', 'TURNSTILE_SECRET:1x0000000000000000000000000000000AA'], { stdio: 'ignore', detached: true });
+const server = spawn('npx', ['wrangler', 'dev', '--port', port, '--inspector-port', port + 1000, '--persist-to', dir, '--var', 'TURNSTILE_KEY:1x00000000000000000000AA', '--var', 'TURNSTILE_SECRET:1x0000000000000000000000000000000AA'], { stdio: 'ignore', detached: true });
 let failed = 0;
 const check = (what, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) failed++; console.log((ok ? 'ok    ' : 'FAIL  ') + what + (ok ? '' : `: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`)) };
 // the stage-by-stage rules on their own
@@ -41,6 +41,8 @@ try {
   for (const f of ['README.md', 'wrangler.jsonc', 'package.json', 'worker/index.js', '.git/config', 'tools/score-test.mjs', 'debug.js', 'dev/debug.js']) check('not on the site: ' + f, (await fetch(base + '/' + f)).status, 404);
   check('the game is on the site', [(await fetch(base + '/')).status, (await fetch(base + '/js/game.js')).status], [200, 200]);
   check('no debug menu on the live page', (await (await fetch(base + '/')).text()).includes('debug'), false);
+  const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8')), news = fs.readFileSync('CHANGELOG.md', 'utf8').match(/^## (\d+\.\d+(\.\d+)?)/m)[1];
+  check('the About page, the changelog and package.json give the same version', [(await (await fetch(base + '/privacy')).text()).match(/Version ([\d.]+)/)?.[1], news.split('.').length < 3 ? news + '.0' : news], [version, version]);
   let busy = 0; for (let i = 0; i < 40; i++) if ((await call('scores')).error === 'busy') busy++;
   check('too many calls are turned away', busy > 0, true);
 } finally { try { process.kill(-server.pid) } catch {} fs.rmSync(dir, { recursive: true, force: true }) }

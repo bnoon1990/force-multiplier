@@ -287,3 +287,6 @@ const BLD1=bldg(3,36,C.squadDeep,C.squadHi),BLD2=bldg(9,44,C.foeHat,C.foeHi),BLD
 const LROCK=art(13,10,g=>{shade(g,6.5,8.8,5.5);ink(poly(g,[[1.2,8.6],[2.4,4],[5.6,1.4],[9.6,2.6],[11.8,8.6]]),C.coal,.9);fill(poly(g,[[2.8,4.4],[5.6,2],[7,2.4],[4.6,5]]),C.slate);line(g,[[6.6,2.6],[7.2,4.6],[6.2,6.2],[7.2,8]],C.hot,1);line(g,[[6.6,2.6],[7.2,4.6],[6.2,6.2],[7.2,8]],C.gold,.4)});
 const VENT=art(21,21,g=>{shade(g,10.5,19,9);glow(g,10.5,5,8,C.hot,.8);ink(poly(g,[[1.6,19],[6.4,6],[14.6,6],[19.4,19]]),'#4a2c3e',.9);ink(ov(g,10.5,6,4.2,1.5),C.gold,.7);
   fill(poly(g,[[8,6.6],[10.4,6.8],[10,13],[8.6,15.6],[7.8,12]]),C.hot);fill(poly(g,[[11.6,6.8],[13.4,6.6],[14.6,11],[13.4,12.6]]),C.hot);line(g,[[9.2,7],[9,12.6]],C.gold,.6)});
+// a small robot: it goes beside the name of any squad the computer is playing
+const ROBOT=art(8,8,g=>{line(g,[[4,2.4],[4,1]],C.ink,1.1);fill(ov(g,4,1,.85),C.gold);fill(rr(g,.2,3.6,7.6,2.4,.8),C.ink);ink(rr(g,1.1,2.4,5.8,5,1.3),C.steel,.8);
+  fill(rr(g,1.8,3.5,4.4,1.9,.8),C.ink);fill(ov(g,2.9,4.45,.6),C.goodHi);fill(ov(g,5.1,4.45,.6),C.goodHi);line(g,[[2.9,6.4],[5.1,6.4]],C.ink,.5)},12);
