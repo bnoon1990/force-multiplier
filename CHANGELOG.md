@@ -2,7 +2,7 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
-## 1.3 (not released yet)
+## 1.3 (2026-12-19)
 
 ### A lo-fi look
 - A second look for the game, with colours at dusk and slow, quiet music. Switch from the title screen, or share it with `?look=lofi`. The choice is remembered on your device. The rules and the high scores are the same in both.
