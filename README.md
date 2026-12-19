@@ -12,7 +12,7 @@ A lane shooter for the browser. Your squad holds the bottom of the screen and fi
 
 ## How it's built
 
-- **No framework, no build step, no dependencies in the page.** Plain JavaScript on a canvas. Every sprite, animation and note of music is generated in code, so the game's code is about 75 KB compressed, with no sprite sheets or sound files to download.
+- **No framework, no build step, no dependencies in the page.** Plain JavaScript on a canvas. Every sprite, animation and note of music is generated in code, so the game's code is about 100 KB compressed, with no sprite sheets or sound files to download.
 - **Private by design.** No cookies, analytics, ads or accounts. A player is a random id in their own browser, and the server stores only a hash of it, the name they choose, their score and when. See the [privacy page](https://forcemultipliergame.com/privacy).
 - **Free to run.** One [Cloudflare Worker](https://developers.cloudflare.com/workers/) serves the game and a small score API, with [D1](https://developers.cloudflare.com/d1/) (SQLite) for the high scores. Everything fits in Cloudflare's free plan, so the only cost is the domain.
 - **Hard to cheat, hard to abuse.** The server follows each game stage by stage and refuses scores that come too fast for the time played. [Turnstile](https://developers.cloudflare.com/turnstile/) checks that a person is posting, two layers of rate limiting turn floods away, and names are filtered for rudeness and links.
