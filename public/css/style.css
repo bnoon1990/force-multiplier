@@ -100,6 +100,7 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 5px;margin:0 2px;border:2px
 .tip{display:inline-block;margin-top:10px;color:var(--steel);font-size:.9em;text-decoration:none;pointer-events:auto}
 .tip:hover,.tip:focus-visible{color:var(--gold)}
 .fine{display:block;margin:10px auto 0;width:max-content;color:var(--slate);font-size:.78em;text-decoration:none;pointer-events:auto}
+.looks{display:flex;justify-content:center;gap:16px}.looks .fine{margin:10px 0 0}button.fine{all:unset;cursor:pointer;display:block;margin:10px 0 0;width:max-content;color:var(--steel);font:500 .78em/1.4 Rubik,system-ui,sans-serif;pointer-events:auto}
 .fine:hover,.fine:focus-visible{color:var(--steel);text-decoration:underline}
 #side .about{text-align:center;color:var(--steel);font-size:clamp(12px,.95vw,14px);line-height:1.5;margin:18px 0 0}#side .about+.about{margin-top:8px}#side .about a{color:var(--steel)}#side .about a:hover{color:var(--gold)}
 #jokeTip{position:absolute;bottom:12vh;font:400 clamp(18px,1.6vw,24px)/1 var(--display);color:var(--ink);background:var(--gold);border:3px solid var(--ink);border-radius:12px;padding:12px 20px;text-decoration:none;box-shadow:0 4px 0 var(--ink)}
@@ -118,3 +119,11 @@ body.party #side,body.party #coffee{display:none}
 .toast{display:flex;align-items:center;gap:.6em;max-width:88%;box-sizing:border-box;padding:.5em .9em;background:var(--ink);border:2px solid var(--gold);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:toast 4s both}
 .toast.ok{border-color:var(--goodHi,#a7f070)}.toast img{height:1.7em;flex:none}.toast small{display:block;font-weight:500;font-size:.82em;opacity:.85}
 @keyframes toast{0%{opacity:0;transform:translateY(-14px)}6%,90%{opacity:1;transform:none}100%{opacity:0}}
+
+/* the lo-fi look on a wide window: the room is painted behind the game, and its mug of coffee is the coffee joke. lofi.js places the button over the mug */
+#room{display:none}
+body.room #room{display:block;inset:0;transform:none;width:100%;height:100%;box-shadow:none}
+body.room #c{box-shadow:none;border-radius:10px}
+body.room #side{display:none}
+body.room #coffee{transform:none;right:auto;padding:0;border-radius:14px}body.room #coffee>*{display:none}
+body.room #coffee:hover{box-shadow:0 0 0 3px var(--gold)}

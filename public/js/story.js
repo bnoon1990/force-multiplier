@@ -166,7 +166,7 @@ function drawScene(){
   if(n!==SC.n){SC.n=n;SC.on.textContent=sh.t.slice(0,n);SC.off.textContent=sh.t.slice(n)}
   if(n<sh.t.length&&n-SC.blip>=4){SC.blip=n;if(/[a-z0-9]/i.test(sh.t[n]))beep((VOICE[sh.w]||290)*(1+Math.random()*.12),.035,'triangle',.018)}
   const fx=sh.fx||'',[far,near]=place(SC.bg),z=fx.includes('zoom')?1.02+p*.16:1.02+p*.05,pan=(p-.5)*14;
-  ctx.save();if(fx.includes('shake')&&t<1.6){const k=2.2*Math.max(.2,1-t*.6);ctx.translate((Math.random()-.5)*k,(Math.random()-.5)*k)}
+  ctx.save();if(fx.includes('shake')&&t<1.6&&!LOFI){const k=2.2*Math.max(.2,1-t*.6);ctx.translate((Math.random()-.5)*k,(Math.random()-.5)*k)}
   ctx.translate(80,174);ctx.scale(z,z);ctx.translate(-80,-180); // the scene sits a little high, clear of the words
   put(far,-30+pan*.4,0);put(near,-30+pan,0);
   for(const a of sh.a)actor(a,t,{w:sh.w,say:SC.say});
@@ -180,7 +180,7 @@ function drawScene(){
   const q=ctx.createLinearGradient(0,198,0,H);q.addColorStop(0,C.ink+'00');q.addColorStop(.26,C.ink);ctx.fillStyle=q;ctx.fillRect(0,198,W,H);
   if(SC.clear)drawCleared(SC.clear,t);
   const fade=Math.max(1-t*3.4,0);if(fade){ctx.globalAlpha=fade;ctx.fillStyle=C.ink;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  if(flash>0){ctx.globalAlpha=Math.min(.8,flash*3);ctx.fillStyle=C.white;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+  if(flash>0){ctx.globalAlpha=LOFI?Math.min(.15,flash):Math.min(.8,flash*3);ctx.fillStyle=C.white;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
 }
 const AREA_C=[C.good,C.gold,C.hot,C.neon];
 function drawCleared(L,t){

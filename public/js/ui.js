@@ -13,8 +13,11 @@ function showTitle(){if(NET.want)netLeave();if(party||wide)leaveParty();st='titl
   el('button',{class:'go',text:'Play',on:()=>{initAudio();beginRun()}}),
   el('div',{class:'row'},[el('button',{text:'Play with friends',on:()=>{initAudio();showParty()}}),
     el('button',{class:'alt',text:'High scores',on:()=>{initAudio();showBoard(null)}})]),tipLink(),
-  el('a',{class:'fine',href:'privacy',text:'About and privacy'})]),true);
+  el('div',{class:'looks'},[el('button',{class:'fine',text:LOFI?'Switch to the classic look':'Try the lo-fi look',on:()=>switchLook(LOFI?'classic':'lofi')}),el('a',{class:'fine',href:'privacy',text:'About and privacy'})])]),true);
   const c=inviteOf();if(c)showParty('',c)} // arrived from a friend's link
+// the pictures are drawn once, in the colours of the look, so changing it loads the page again. The address says which look it is, so it can be shared
+function switchLook(k){try{localStorage.setItem('dr_look',k);sessionStorage.setItem('dr_seen','1')}catch(e){}const u=new URL(location.href);u.searchParams.delete('look');if(k!=='classic')u.searchParams.set('look',k);
+  if(u.href===location.href)location.reload();else location.href=u.href}
 // the wide road without a connection: the friends are all played by the computer
 function showPractice(){showUI(el('div',{class:'pn'},[el('h2',{text:'Practise offline'}),
   el('p',{class:'dim',text:'The wide road for two to four squads, with the computer playing your friends.'}),
@@ -198,9 +201,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- loop ---------- */
-if(wasIn(inviteOf())){showTitle();netJoin(inviteOf())}else startSplash(); // reloading the page in a party goes straight back to it
+// reloading the page in a party goes straight back to it. Changing the look doesn't play the splash again
+function begin(){let seen=0;try{seen=sessionStorage.getItem('dr_seen');sessionStorage.removeItem('dr_seen')}catch(e){}
+  if(wasIn(inviteOf())){showTitle();netJoin(inviteOf())}else if(seen)showTitle();else startSplash();requestAnimationFrame(loop)}
 // sprites with lettering are redrawn once the web font arrives
 try{Promise.all([document.fonts.load('10px "Lilita One"'),document.fonts.load('700 10px Rubik')]).then(()=>{PLUS=null},()=>{})}catch(e){}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(st==='title'){scroll+=12*dt;touring(dt)}if(st==='splash')splashTick(dt);update(dt);rivalTick();draw();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+// a look with a file of its own waits for it. If it can't be had, the game starts without it
+if(LOOK==='classic')begin();else document.head.append(Object.assign(document.createElement('script'),{src:'js/'+LOOK+'.js',onload:begin,onerror:begin}));

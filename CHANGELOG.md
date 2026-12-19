@@ -2,6 +2,13 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
+## 1.3 (not released yet)
+
+### A lo-fi look
+- A second look for the game, with colours at dusk and slow, quiet music. Switch from the title screen, or share it with `?look=lofi`. The choice is remembered on your device. The rules and the high scores are the same in both.
+- On a wide window the game becomes an arcade machine in a Japanese room. The view from the window changes with each stage, the tape player shows the tune, and the dog is asleep by the lamp.
+- Lo-fi has no screen shake or bright flashes, and the gunfire is very quiet.
+
 ## 1.2.1 (2026-12-19)
 
 - In a party, a notice at the top of the screen says when someone joins, leaves, drops out or comes back, in the lobby, during a stage and between stages. It used to be small text over their squad, often off the side of a phone's screen. A connection lost for less than two seconds isn't mentioned.

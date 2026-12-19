@@ -6,6 +6,8 @@
 
 A lane shooter for the browser. Your squad holds the bottom of the screen and fires by itself: grab +1 banners, pick up Gatling guns, mow down the marching columns, break padlocks for big bonuses and beat a different boss in each of 20 stages, from a quiet village to a neon city. There are shared high scores for today and all time.
 
+**Two looks:** the classic one, and a lo-fi one with slow music and a Japanese room around the game ([play it](https://forcemultipliergame.com/?look=lofi)). Same rules, same high scores.
+
 **Play with friends:** up to four squads share one wide road, each on their own phone or computer. Start a party and send the link. Teams have a high-score board of their own.
 
 ## How it's built
@@ -74,7 +76,7 @@ npx wrangler d1 execute DB --remote --command "DELETE FROM scores WHERE name = '
 | File | What it is |
 | --- | --- |
 | `public/` | The game. Everything in here is on the live site |
-| `public/js/theme.js` | Every colour and the fonts. Start here for a themed edition |
+| `public/js/theme.js` | Which look is on, every colour and the fonts. Start here for a look or edition of your own |
 | `public/js/core.js` | Canvas setup, drawing and text helpers |
 | `public/js/sprites.js` | Soldiers, enemies and bosses. `BOSSES` lists every boss; art functions mark their moving parts with `part()` |
 | `public/js/scenery.js` | Roadside scenery for each place |
@@ -86,6 +88,7 @@ npx wrangler d1 execute DB --remote --command "DELETE FROM scores WHERE name = '
 | `public/js/draw.js` | Rendering |
 | `public/js/story.js` | `SCENES` has one short screen per stage, so lines are easy to edit |
 | `public/js/ui.js` | Menus, high scores, input and the main loop |
+| `public/js/lofi.js` | The lo-fi look: its room, window views, music and softer sounds. Only fetched when that look is on |
 | `worker/` | The score server: `index.js` handles requests, `rules.js` decides which scores and names are allowed |
 | `worker/room.js`, `worker/sim.js` | One online party. The room runs the same game files as the browser, and its copy decides what happens |
 | `worker/limits.js` | Shares out the free daily allowance for parties: 60% for anyone, the rest for people with the password |
@@ -97,9 +100,17 @@ npx wrangler d1 execute DB --remote --command "DELETE FROM scores WHERE name = '
 | `tools/score-test.mjs` | Tests for the score server (`npm test`) |
 | `tools/party-test.mjs`, `tools/limits-test.mjs`, `tools/teams-test.mjs`, `tools/friends.mjs` | Tests for online parties, their limits and their high scores, and simulated friends to play with. All use `tools/player.mjs` |
 
-## Making a themed edition
+## Adding a look
 
-Branch from the core game and change only what the theme needs: `public/js/theme.js` for colours and fonts, `public/js/stages.js` and `public/js/scenery.js` for the places, `public/js/sprites.js` for the characters and `public/js/audio.js` for the music. Leave the rules in `public/js/game.js` alone so gameplay improvements merge cleanly into every edition.
+A look changes colours, pictures and sound, never the rules, so every look shares the same game and high scores.
+
+1. Add its name to `LOOKS` in `public/js/theme.js`, and its colours to `C`.
+2. Put anything bigger in `public/js/<name>.js`. It loads last and only when that look is on, so it can replace functions such as `sched` (the music) or wrap `draw`. `lofi.js` is the example.
+3. Open the game with `?look=<name>`. The title screen's button switches between classic and lo-fi; give it a list once there are three.
+
+## Making your own edition
+
+For a game under your own name, branch from the core game and change only what the theme needs: `public/js/theme.js` for colours and fonts, `public/js/stages.js` and `public/js/scenery.js` for the places, `public/js/sprites.js` for the characters and `public/js/audio.js` for the music. Leave the rules in `public/js/game.js` alone so gameplay improvements merge cleanly into every edition.
 
 ## Checking balance
 

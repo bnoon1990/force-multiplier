@@ -56,8 +56,17 @@ const THEMES=[
  {k:'tower',n:'The Horned Tower',a:3,boss:'king',tr:5,tp:5,fx:'embers',city:1,hard:1,straight:1,g:'#17111f',s1:'#120d19',s2:'#241a30',re:'#ffcd75',rd:'#4c2036',rs:'#421a2e',da:0,hz:'#d8465a',deco:[STATUE,REDCOL,FLAG,STATUE,REDCOL,FLAG],
   paint(g){verge(x=>slabs(g,x,x+22,11,11,'#3a2a48',.9));neonEdge(g,C.foe)},road(g){for(let y=0;y<TILE;y+=32)for(const x of LX){g.globalAlpha=.4;line(g,[[x,y+4],[x+9,y+16],[x,y+28],[x-9,y+16],[x,y+4]],C.gold,.8);fill(ov(g,x,y+16,1.6),C.gold);g.globalAlpha=1}for(const x of[29,131])line(g,[[x,0],[x,TILE]],C.goldDk,.9)}}];
 const placeOf=L=>L<=THEMES.length?L-1:12+(L-THEMES.length-1)%8; // bonus stages stay in Neon City
+const clamp01=v=>Math.max(0,Math.min(1,v));
 let TH=THEMES[0],GT=null,DECO=[],DECO_LEN=1400,LIGHT=null,HAZE=null;
-const HAZE_A='78',HAZE_TO=84; // how thick the haze is at the top of the road (hex alpha), and how far down it reaches
+/* lo-fi: the ground and the scenery at dusk. The same pictures, washed with violet. The brighter a place is, the more it is dimmed; the neon city is dark already */
+const lumOf=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255},DUSKED=new Map();
+function dusk(s,k,road){const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.w=s.w;c.h=s.h;c.gl=s.gl;const g=c.getContext('2d'),u=s.width/s.w;g.drawImage(s,0,0);
+  g.globalCompositeOperation='color';g.globalAlpha=.22*k;g.fillStyle='#6a58b8';g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation='multiply';g.globalAlpha=k;g.fillStyle='#9c8bd6';g.fillRect(0,0,c.width,c.height);
+  if(road){g.globalAlpha=road;g.fillStyle='#8478c4';g.fillRect(25.6*u,0,108.8*u,c.height)} // the road darker still
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(s,0,0);return c}
+const duskOf=(s,k)=>{const key=k.toFixed(2);let m=DUSKED.get(s);if(!m)DUSKED.set(s,m={});return m[key]||=dusk(s,k)};
+const HAZE_A=LOFI?'40':'78',HAZE_TO=84; // how thick the haze is at the top of the road (hex alpha), and how far down it reaches
 function setTheme(i){TH=THEMES[i%THEMES.length];const R=rng(42+i);
   GT=art(W,TILE,g=>{ // ground and road, repeating vertically
     g.fillStyle=TH.g;g.fillRect(0,0,W,TILE);
@@ -73,13 +82,14 @@ function setTheme(i){TH=THEMES[i%THEMES.length];const R=rng(42+i);
     g.globalAlpha=1;if(TH.road){g.save();g.beginPath();g.rect(25.6,0,108.8,TILE);g.clip();TH.road(g,R);g.restore()}
     if(TH.da){g.globalAlpha=.8;for(let y=2;y<TILE;y+=16)for(const x of[62,98])fill(rr(g,x-.9,y,1.8,8,.7),TH.da)}g.globalAlpha=1;
   });
+  const dim=LOFI?clamp01(lumOf(TH.g)*1.5):0;if(LOFI)GT=dusk(GT,dim,clamp01(lumOf(TH.rd)*1.7-.2));
   // haze far up the road, drawn over the ground and scenery but under everyone on it, so the road fades into the distance
   // while the soldiers, boxes and bosses stay clear. Then darker corners, over everything
   HAZE=art(W,96,g=>{const q=g.createLinearGradient(0,19,0,HAZE_TO);q.addColorStop(0,TH.hz+HAZE_A);q.addColorStop(.45,TH.hz+'30');q.addColorStop(1,TH.hz+'00');g.fillStyle=q;g.fillRect(0,0,W,96)},2);
   LIGHT=art(W,H,g=>{const q=g.createRadialGradient(80,150,95,80,150,205);q.addColorStop(0,C.ink+'00');q.addColorStop(1,C.ink+'90');g.fillStyle=q;g.fillRect(0,0,W,H)},2);
   // scenery: one tidy row on each side, spaced so nothing overlaps
   DECO=[];const D=rng(7+i);for(const side of[0,1])for(let y=side*9,k=side*2;y<DECO_LEN-46;k++){const s=TH.deco[k%TH.deco.length];y+=s.h*.86+2+D()*9;
-    const room=Math.max(0,22.5-s.w);DECO.push({s,x:side?137.5+D()*room:D()*room,y})}
+    const room=Math.max(0,22.5-s.w);DECO.push({s:LOFI?duskOf(s,Math.max(.45,dim)):s,x:side?137.5+D()*room:D()*room,y})}
   DECO.sort((a,b)=>a.y-b.y);
   document.documentElement.style.setProperty('--ground',TH.g)}
 setTheme(0);

@@ -182,7 +182,7 @@ function draw(){
   if(st==='scene'){drawScene();return}
   if(st==='splash'){drawSplash();return}
   ctx.save();
-  if(shake>0)ctx.translate((Math.random()-.5)*2.4,(Math.random()-.5)*2.4);
+  if(shake>0&&!LOFI)ctx.translate((Math.random()-.5)*2.4,(Math.random()-.5)*2.4);
   const snap=v=>Math.round(v*SS)/SS,off=snap(scroll%TILE);
   if(party){const to=me.x-VW/2,c=VW>=RW?(RW-VW)/2:clamp(to,0,RW-VW);camX=VW>=RW||st!=='play'||lt<.1?c:camX+(c-camX)*.18;ctx.translate(-snap(camX),0);partyRoad(off,snap)}
   else{for(let y=off-TILE;y<H;y+=TILE)ctx.drawImage(GT,-2,y,W+4,TILE+1/SS);
@@ -208,7 +208,7 @@ function draw(){
   // on the title screen the places tour behind a dark veil, so the logo, the battle and the words stand out from them
   if(st==='title'){const q=ctx.createLinearGradient(0,0,0,H);q.addColorStop(0,C.ink+'b8');q.addColorStop(.5,C.ink+'a0');q.addColorStop(1,C.ink+'c8');ctx.fillStyle=q;ctx.fillRect(0,0,W,H)}
   if(st==='title'&&tourT>6.6){ctx.globalAlpha=1-Math.abs(tourT-7)/.4;ctx.fillStyle=C.ink;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  if(flash>0){ctx.globalAlpha=Math.min(.6,flash*2);ctx.fillStyle=C.white;ctx.fillRect(0,0,VW,H);ctx.globalAlpha=1}
+  if(flash>0){ctx.globalAlpha=LOFI?Math.min(.1,flash):Math.min(.6,flash*2);ctx.fillStyle=C.white;ctx.fillRect(0,0,VW,H);ctx.globalAlpha=1}
   // HUD. M: the middle of the screen. X: how much further right its right-hand end is than on a phone
   const M=VW/2,X=VW-W;ctx.fillStyle=C.panel;ctx.fillRect(0,0,VW,19);
   if(st!=='title'){
