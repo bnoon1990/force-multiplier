@@ -8,7 +8,10 @@
     "dev:phone": "npm run dev -- --ip 0.0.0.0",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test": "node tools/score-test.mjs",
-    "balance": "node tools/balance-sim.mjs"
+    "balance": "node tools/balance-sim.mjs",
+    "friends": "node tools/friends.mjs",
+    "test:party": "node tools/party-test.mjs",
+    "test:limits": "node tools/limits-test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.176.0"

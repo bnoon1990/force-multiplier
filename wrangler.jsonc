@@ -11,9 +11,14 @@
   "workers_dev": false,
   "preview_urls": false,
   // The Turnstile widget's site key, which is public. Its secret is set with `wrangler secret put TURNSTILE_SECRET`
-  "vars": { "TURNSTILE_KEY": "0x4AAAAAAG2biacZYHNm_rNy" },
+  // PARTIES: set it to "off" and deploy to switch online parties off. The password that unlocks the reserved share is the secret PARTY_PASS
+  "vars": { "TURNSTILE_KEY": "0x4AAAAAAG2biacZYHNm_rNy", "PARTIES": "on" },
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "force-multiplier-scores", "database_id": "b20e781b-1a2f-44fe-a1ec-1145b96abaf3", "migrations_dir": "migrations" }],
+  // One Durable Object for each party (worker/room.js). The game's own files are read in as text, so the server plays by the same rules as the page
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "rooms", "new_sqlite_classes": ["Room"] }],
+  "rules": [{ "type": "Text", "globs": ["**/public/js/*.js", "**/sim.js"], "fallthrough": false }],
   // At most 30 score calls a minute from one address
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } }],
   "observability": { "enabled": true }

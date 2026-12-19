@@ -100,3 +100,12 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 5px;margin:0 2px;border:2px
 #side .about{text-align:center;color:var(--steel);font-size:clamp(12px,.95vw,14px);line-height:1.5;margin:18px 0 0}#side .about+.about{margin-top:8px}#side .about a{color:var(--steel)}#side .about a:hover{color:var(--gold)}
 #jokeTip{position:absolute;bottom:12vh;font:400 clamp(18px,1.6vw,24px)/1 var(--display);color:var(--ink);background:var(--gold);border:3px solid var(--ink);border-radius:12px;padding:12px 20px;text-decoration:none;box-shadow:0 4px 0 var(--ink)}
 #jokeTip[hidden]{display:none}
+
+/* a party on a wide screen: the road takes the whole width */
+body.party #side,body.party #coffee{display:none}
+
+/* the party screens */
+.lobby .code{font:400 2.6em/1.1 var(--display);color:var(--gold);letter-spacing:.06em;margin:4px 0 8px}
+.who4{list-style:none;margin:6px 0 2px;padding:0;text-align:left}.who4 li{display:grid;grid-template-columns:auto 1fr auto;gap:10px}
+.who4 .dot{width:.9em;height:.9em;border-radius:50%;border:2px solid var(--ink);align-self:center}
+.join{align-items:stretch;margin-top:12px}.join input{margin:0;flex:1.6;min-width:0;font-size:1.1em;letter-spacing:.06em}.join button{margin-top:0}

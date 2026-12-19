@@ -1,17 +1,32 @@
 /* ---------- draw ---------- */
 const pill=(x,y,w,h,c,r=h/2)=>fill(rr(ctx,x,y,w,h,r),c);
 const FRONT=[...OFF.keys()].sort((a,b)=>OFF[a][1]-OFF[b][1]); // back row first
-function squad(cx,cy,n){
-  const m=Math.min(n,MAXS),fr=Math.floor(T*8),rad=radOf(n),sc=1+.35*clamp(1-(T-hitT)/.25,0,1),cheer=st==='win',gun=gunT>0;
+function squad(q,cy=PY){
+  const cx=q.x,n=q.count,A=teamArt(q.team);
+  const m=Math.min(n,MAXS),fr=Math.floor(T*8),rad=radOf(n),sc=1+.35*clamp(1-(T-q.hitT)/.25,0,1),cheer=st==='win',gun=q.gunT>0;
   ctx.globalAlpha=.3;fill(ov(ctx,cx,cy,rad+5,rad*.56+4),C.ink);
   if(gun){ctx.globalAlpha=.16+.08*Math.sin(T*20);fill(ov(ctx,cx,cy,rad+12,rad*.56+9),C.hot)}ctx.globalAlpha=1;
-  const S=cheer?BLUE_FACE:gun?BLUE_GUN:BLUE,fs=gun?7:5;
-  for(const i of FRONT){if(i>=m)continue;const o=OFF[i],r=st==='play'&&T-recT[i]<.045,x=cx+o[0]*sc,y=cy+o[1]*sc+(r?.8:0)-(cheer?Math.abs(Math.sin(T*9+i*1.7))*5:0);
+  const S=cheer?A.face:gun?A.gun:A.back,fs=gun?7:5;
+  for(const i of FRONT){if(i>=m)continue;const o=OFF[i],r=st==='play'&&T-q.recT[i]<.045,x=cx+o[0]*sc,y=cy+o[1]*sc+(r?.8:0)-(cheer?Math.abs(Math.sin(T*9+i*1.7))*5:0);
     put(S[(i+fr)&1],x-6,y-13);
     if(r)put(FLASH[(i+fr)&1],x+3.4-fs/2,y-12-fs*.6,fs,fs)}
-  const s=num(n),w=textW(s,10)+12,ly=cy+rad*.56+4,lit=T-lastPick<.12;
-  pill(cx-w/2-.9,ly-.9,w+1.8,13.8,C.ink,4);pill(cx-w/2,ly,w,12,lit?C.squad:C.squadDk,3.2);pill(cx-w/2+1,ly+.7,w-2,1.2,C.squadHi);say(s,cx,ly+6.8,10,C.white,'center');
-}
+  if(!party)tag(q,cx)}
+// how many are in it. In a party, its name too
+const tagW=q=>Math.max(textW(num(q.count),10)+12,party?textW(q.name,6.4,1)+3:0);
+function tag(q,cx){const[c1,c2,c3]=TEAM_C[q.team],s=num(q.count),w=textW(s,10)+12,ly=PY+radOf(q.count)*.56+4,lit=T-q.lastPick<.12;
+  pill(cx-w/2-.9,ly-.9,w+1.8,13.8,C.ink,4);pill(cx-w/2,ly,w,12,lit?c1:c2,3.2);pill(cx-w/2+1,ly+.7,w-2,1.2,c3);say(s,cx,ly+6.8,10,C.white,'center');
+  if(party){say(q.name,cx,ly+17.4,6.4,c3,'center',{body:1,ol:C.ink,lw:2});if(q===me)fill(poly(ctx,[[cx-3.4,ly+22],[cx+3.4,ly+22],[cx,ly+25.4]]),c3)}}
+// squads that share a lane have their tags moved apart, so each can be read
+function tags(){const a=alive.map(q=>({q,x:q.x,w:tagW(q)+2})).sort((a,b)=>a.x-b.x||a.q.team-b.q.team);
+  for(let k=0;k<6;k++)for(let i=1;i<a.length;i++){const l=a[i-1],r=a[i],d=(l.w+r.w)/2-(r.x-l.x);if(d>0){l.x-=d/2;r.x+=d/2}}
+  const l=a[0],r=a[a.length-1];if(l){const d=Math.max(0,l.w/2+2-l.x)-Math.max(0,r.x+r.w/2+2-RW);for(const t of a)t.x+=d}
+  for(const t of a)tag(t.q,t.x)}
+// a squad that is down: its flag, and how close a friend is to getting it back up
+function downed(q){const x=q.x,y=PY,[c1,,c3]=TEAM_C[q.team],a=Math.sin(T*5+q.team)*1.6;
+  ctx.globalAlpha=.3;fill(ov(ctx,x,y,16,7),C.ink);ctx.globalAlpha=.5+.3*Math.sin(T*5);ctx.lineWidth=1.2;ctx.strokeStyle=c3;ov(ctx,x,y,16,7).stroke();ctx.globalAlpha=1;
+  if(q.help>0){ctx.beginPath();ctx.ellipse(x,y,16,7,0,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,q.help/REVIVE_T));ctx.lineWidth=3;ctx.strokeStyle=C.goodHi;ctx.stroke()}
+  put(teamArt(q.team).helm,x-9,y-4);line(ctx,[[x,y],[x,y-27]],C.ink,2.6);line(ctx,[[x,y],[x,y-27]],C.steel,1);ink(poly(ctx,[[x+.6,y-27],[x+16,y-23+a],[x+.6,y-16]]),c1,1.1);
+  say(q===me?'You’re down':q.name,x,y-41,6.8,c3,'center',{body:1,ol:C.ink,lw:2});say(q.help>0?'Hold on...':'Stand here to help',x,y-33,5.4,C.white,'center',{body:1,ol:C.ink,lw:1.8})}
 function hpTag(s,x,y){const w=textW(s,8)+7;pill(x-w/2-.8,y-.8,w+1.6,10.8,C.ink,3);pill(x-w/2,y,w,9.2,C.foeHat,2.4);say(s,x,y+5,8,C.white,'center')}
 function bar(x,y,w,h,p,c,bg=C.coal){pill(x,y,w,h,bg);if(p>0)pill(x,y,Math.max(h,w*p),h,c)}
 /* ---------- brutes and bosses: drawn from moving parts (see rigOf in sprites.js) ----------
@@ -105,8 +120,8 @@ function drawFallen(f){
   const fade=clamp((f.life-f.t)/.35,0,1),flat=Math.abs(Math.sin(o.rot)),R=b?12:6;
   ctx.globalAlpha=.26*fade;fill(ov(ctx,x+Math.sin(o.rot)*R,y-.6,R*(.55+flat*.5),R*.24),C.ink);ctx.globalAlpha=fade;
   ctx.save();ctx.translate(x,y-o.h-flat*(b?4.5:2.2));ctx.rotate(o.rot);ctx.scale(o.sx,o.sy);
-  if(b)put(f.t<.06?litOf(BRUTE_KO[c]):BRUTE_KO[c],-12,-25);else put(blue?BLUE_KO:f.t<.05||o.lit?W_KO[c]:RED_KO[c],-6,-13);ctx.restore();
-  if(o.hat){const p=ease(f.t,0,.75);ctx.save();ctx.translate(x-f.d*p*12,y-9+p*8-Math.sin(p*Math.PI)*19);ctx.rotate(-f.d*p*9.4);put(blue?BLUE_HELM:RED_HELM[c],-4.5,-3);ctx.restore()}
+  if(b)put(f.t<.06?litOf(BRUTE_KO[c]):BRUTE_KO[c],-12,-25);else put(blue?teamArt(f.team||0).ko:f.t<.05||o.lit?W_KO[c]:RED_KO[c],-6,-13);ctx.restore();
+  if(o.hat){const p=ease(f.t,0,.75);ctx.save();ctx.translate(x-f.d*p*12,y-9+p*8-Math.sin(p*Math.PI)*19);ctx.rotate(-f.d*p*9.4);put(blue?teamArt(f.team||0).helm:RED_HELM[c],-4.5,-3);ctx.restore()}
   ctx.globalAlpha=1;
 }
 
@@ -166,47 +181,78 @@ function draw(){
   ctx.save();
   if(shake>0)ctx.translate((Math.random()-.5)*2.4,(Math.random()-.5)*2.4);
   const snap=v=>Math.round(v*SS)/SS,off=snap(scroll%TILE);
-  for(let y=off-TILE;y<H;y+=TILE)ctx.drawImage(GT,-2,y,W+4,TILE+1/SS);
+  if(party){const to=me.x-VW/2,c=VW>=RW?(RW-VW)/2:clamp(to,0,RW-VW);camX=VW>=RW||st!=='play'||lt<.1?c:camX+(c-camX)*.18;ctx.translate(-snap(camX),0);partyRoad(off,snap)}
+  else{for(let y=off-TILE;y<H;y+=TILE)ctx.drawImage(GT,-2,y,W+4,TILE+1/SS);
   for(const d of DECO){const sy=(((d.y+scroll)%DECO_LEN)+DECO_LEN)%DECO_LEN-40;if(sy>0&&sy-d.s.h<H){put(d.s,snap(d.x),snap(sy)-d.s.h);
     if(d.s.gl){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=hash(d.y+Math.floor(T*9))<.04?0:.16+.14*Math.sin(T*2.6+d.y);put(d.s,snap(d.x),snap(sy)-d.s.h);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}}
-  drawCars();
-  put(HAZE,0,0);
+  drawCars()}
+  put(HAZE,camX,0,VW,HAZE.h);const seen=party?x=>x>camX-24&&x<camX+VW+24:()=>true;
   for(const r of bars)drawVault(r);
-  for(const r of recs)plusOne(r.x,r.y);
+  for(const r of recs)if(seen(r.x))plusOne(r.x,r.y);
   for(const r of rings){const p=Math.min(1,r.t/.3),f=1-r.t;ctx.globalAlpha=f*.55;for(let i=0;i<9;i++){const a=i*.7+r.x,c=Math.cos(a)*r.r*p,n=Math.sin(a)*r.r*.42*p;line(ctx,[[r.x+c*.15,r.y+n*.15],[r.x+c*.55+n*.2,r.y+n*.6],[r.x+c*.95,r.y+n*.95]],C.ink,1.5*f+.3)}
     if(p<1){ctx.globalAlpha=1-p;ctx.lineWidth=5*(1-p)+.5;ctx.strokeStyle=C.white;ov(ctx,r.x,r.y,r.r*(.4+p*.9),r.r*.42*(.4+p*.9)).stroke()}ctx.globalAlpha=1}
   for(const e of foes)if(e.m==='wind'&&!e.dying){const R=reachOf(e),p=1-e.mt/e.wd; // where the axe will land
     ctx.globalAlpha=.22+.1*Math.sin(T*30);fill(ov(ctx,e.x,PY-2,R,R*.42),C.foe);ctx.globalAlpha=.5;fill(ov(ctx,e.x,PY-2,R*p,R*.42*p),C.hot);ctx.globalAlpha=1;ctx.lineWidth=1.2;ctx.strokeStyle=C.white;ov(ctx,e.x,PY-2,R,R*.42).stroke()}
-  const vis=[...foes,...fallen].sort((a,b)=>a.y-b.y);for(const e of vis)e.life?drawFallen(e):drawEnemy(e);
+  const vis=[...foes,...fallen].sort((a,b)=>a.y-b.y);for(const e of vis)if(e.k==='B'||seen(e.x))e.life?drawFallen(e):drawEnemy(e);
   for(const g of guns){const y=g.y+Math.sin(T*6)*1.5,s=28+Math.sin(T*9)*2;put(GUNBOX,g.x-s/2,y-s/2-4,s,s)}
-  for(const b of bul)if(b.g)put(GSHOT,b.x-1.7,b.y-2);else put(SHOT,b.x-1.2,b.y-1);
-  if(st==='play'||st==='win'||st==='pause')squad(px,PY,count);
+  for(const b of bul)if(!seen(b.x))continue;else if(b.g)put(GSHOT,b.x-1.7,b.y-2);else put(SHOT,b.x-1.2,b.y-1);
+  if(st==='play'||st==='win'||st==='pause'){for(const q of alive)if(q!==me)squad(q);if(!me.down)squad(me);for(const q of squads)if(q.down)downed(q);if(party)tags()}
   for(const p of parts){ctx.globalAlpha=Math.min(1,p.l*4);if(p.sh){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.l*22);if(p.sh>1){fill(rr(ctx,-p.sh,-p.sh*.6,p.sh*2,p.sh*1.2,.4),C.ink);fill(rr(ctx,-p.sh+.4,-p.sh*.6+.4,p.sh*2-.8,p.sh*1.2-.8,.3),p.c)}else fill(rr(ctx,-1.3,-.5,2.6,1,.3),p.c);ctx.restore()}else if(p.smoke){ctx.globalAlpha=Math.max(0,p.l)*.5;dot(p.x,p.y,p.z*(1.9-p.l),p.c)}else dot(p.x,p.y,(p.z||1)*.65,p.c)}
-  for(const p of pops){ctx.globalAlpha=Math.min(1,p.l*3.5);say(p.s,clamp(p.x,30,130),p.y+5,p.z||11,p.c,'center',{ol:C.ink})}ctx.globalAlpha=1;
-  drawFx();
+  for(const p of pops){ctx.globalAlpha=Math.min(1,p.l*3.5);say(p.s,clamp(p.x,30,RW-30),p.y+5,p.z||11,p.c,'center',{ol:C.ink})}ctx.globalAlpha=1;
+  if(party)partyFx();else drawFx();
   ctx.restore();
-  put(LIGHT,0,0);
+  put(LIGHT,0,0,VW,H);
   // on the title screen the places tour behind a dark veil, so the logo, the battle and the words stand out from them
   if(st==='title'){const q=ctx.createLinearGradient(0,0,0,H);q.addColorStop(0,C.ink+'b8');q.addColorStop(.5,C.ink+'a0');q.addColorStop(1,C.ink+'c8');ctx.fillStyle=q;ctx.fillRect(0,0,W,H)}
   if(st==='title'&&tourT>6.6){ctx.globalAlpha=1-Math.abs(tourT-7)/.4;ctx.fillStyle=C.ink;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  if(flash>0){ctx.globalAlpha=Math.min(.6,flash*2);ctx.fillStyle=C.white;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  // HUD
-  ctx.fillStyle=C.panel;ctx.fillRect(0,0,W,19);
+  if(flash>0){ctx.globalAlpha=Math.min(.6,flash*2);ctx.fillStyle=C.white;ctx.fillRect(0,0,VW,H);ctx.globalAlpha=1}
+  // HUD. M: the middle of the screen. X: how much further right its right-hand end is than on a phone
+  const M=VW/2,X=VW-W;ctx.fillStyle=C.panel;ctx.fillRect(0,0,VW,19);
   if(st!=='title'){
     say(stageName(lvl),4,5.2,5.4,C.gold,'left',{body:1});say(num(shown),4,13,9.5,C.white);
-    const x=Math.max(50,textW(num(shown),9.5)+9);bar(x,7.5,118-x,4.6,clamp(lt/total,0,1),C.good);
-    pill(125,5,3,9.5,C.white,.8);pill(130.5,5,3,9.5,C.white,.8);
+    const x=Math.max(50,textW(num(shown),9.5)+9);bar(x,7.5,118+X-x,4.6,clamp(lt/total,0,1),C.good);
+    pill(125+X,5,3,9.5,C.white,.8);pill(130.5+X,5,3,9.5,C.white,.8);
   }
-  put(musOn?NOTE_ON:NOTE_OFF,143,2.6,13,13);if(!musOn)line(ctx,[[144,15],[156,4]],C.foe,1.8);
-  const bb=st==='play'&&foes.find(e=>e.k==='B'&&e.m&&!e.dying);
-  if(bb){ctx.fillStyle=C.panel;ctx.fillRect(0,19,W,21);say(BOSSES[bb.type].n+(lvl===4&&bb.fin?'?':''),5,27,9.5,bb.fin?C.hot:C.gold);say(num(Math.ceil(bb.hp)),155,27,9.5,C.white,'right');bar(5,33.5,150,4.6,bb.hp/bb.mh,C.foe)}
-  if(st==='play'&&gunT>0){const y=bb?43:22;pill(40,y,80,13,C.panel,4);say('Gatling',45,y+6.9,8,gunT<2&&T*8&1?C.white:C.gold);bar(78,y+4.4,37,4.6,gunT/GUN_MAX,C.hot)}
-  if(st==='play'&&loadT>0){const k=1+Math.max(0,loadT-1.75)*2;ctx.globalAlpha=.65+.35*Math.sin(T*14);say('Fat load',80,150,24*k,PURPLE_HI,'center',{ol:C.ink});say('incoming!',80,170,15*k,PURPLE_HI,'center',{ol:C.ink});ctx.globalAlpha=1}
-  if(st==='play'&&stageT>0){ctx.globalAlpha=Math.min(1,stageT);ctx.fillStyle=C.panel;ctx.fillRect(0,92,W,44);ctx.fillStyle=C.squad;ctx.fillRect(0,92,W,1.2);ctx.fillRect(0,134.8,W,1.2);
-    say(stageName(lvl)+' · '+AREAS[TH.a],80,102.5,7,C.gold,'center',{body:1});say(TH.n,80,119,Math.min(22,22*146/textW(TH.n,22)),C.white,'center');ctx.globalAlpha=1}
+  put(musOn?NOTE_ON:NOTE_OFF,143+X,2.6,13,13);if(!musOn)line(ctx,[[144+X,15],[156+X,4]],C.foe,1.8);
+  if(party&&st!=='title')laneStrip();const top=party?33:19;
+  const two=st==='play'?foes.filter(e=>e.k==='B'&&e.m&&!e.dying):[],bb=two.length>1?{...two[0],hp:two[0].hp+two[1].hp,mh:two[0].mh+two[1].mh}:two[0];
+  if(bb){ctx.save();ctx.translate(0,top-19);ctx.fillStyle=C.panel;ctx.fillRect(0,19,VW,21);say((two.length>1?'Two captains':BOSSES[bb.type].n)+(lvl===4&&bb.fin?'?':''),5,27,9.5,bb.fin?C.hot:C.gold);say(num(Math.ceil(bb.hp)),155+X,27,9.5,C.white,'right');bar(5,33.5,150+X,4.6,bb.hp/bb.mh,C.foe);ctx.restore()}
+  if(st==='play'&&me.gunT>0){const y=(bb?43:22)+top-19;pill(M-40,y,80,13,C.panel,4);say('Gatling',M-35,y+6.9,8,me.gunT<2&&T*8&1?C.white:C.gold);bar(M-2,y+4.4,37,4.6,me.gunT/GUN_MAX,C.hot)}
+  if(st==='play'&&loadT>0){const k=1+Math.max(0,loadT-1.75)*2;ctx.globalAlpha=.65+.35*Math.sin(T*14);say('Fat load',M,150,24*k,PURPLE_HI,'center',{ol:C.ink});say('incoming!',M,170,15*k,PURPLE_HI,'center',{ol:C.ink});ctx.globalAlpha=1}
+  if(st==='play'&&stageT>0){ctx.globalAlpha=Math.min(1,stageT);ctx.fillStyle=C.panel;ctx.fillRect(0,92,VW,44);ctx.fillStyle=C.squad;ctx.fillRect(0,92,VW,1.2);ctx.fillRect(0,134.8,VW,1.2);
+    say(stageName(lvl)+' · '+AREAS[TH.a],M,102.5,7,C.gold,'center',{body:1});say(TH.n,M,119,Math.min(22,22*146/textW(TH.n,22)),C.white,'center');ctx.globalAlpha=1}
   if(st!=='title')drawRival();else if(ui.className==='bottom')titleArt();
-  if(st==='win'&&ui.hidden)say('Boss down!',80,112,28,C.gold,'center',{ol:C.ink});
+  if(st==='win'&&ui.hidden)say('Boss down!',M,112,28,C.gold,'center',{ol:C.ink});
 }
+/* ---------- the wide road of a party ----------
+   Its ground is the usual tile cut up: the left side, as many middle lanes as it takes, the right side, then the verge again and again to the edge of a wide screen */
+let WIDE_T=null,wideOf='';const VERGE=19;
+function wideTile(){const key=TH.k+party+VW;if(key===wideOf)return WIDE_T;wideOf=key;
+  const out=Math.max(0,Math.ceil((VW-RW)/2))+4,K=lanes.length;
+  return WIDE_T=Object.assign(art(RW+out*2,TILE,g=>{const cut=(x,w,to)=>g.drawImage(GT,x*6,0,w*6,TILE*6,to,0,w+.05,TILE);g.translate(out,0);
+    // every other strip is mirrored, so each one carries on from the last
+    for(let i=0,x=0;x<out;i++,x+=VERGE)for(const right of[0,1]){const flip=!(i&1);g.save();g.translate(right?RW+x:flip?-x:-x-VERGE,0);if(flip)g.scale(-1,1);cut(right?W-VERGE:0,VERGE,right&&flip?-VERGE:0);g.restore()}
+    for(let k=1;k<K-1;k++)cut(62,LANE,62+(k-1)*LANE);cut(0,62,0);cut(98,62,RW-62)}),{out})}
+function partyRoad(off,snap){const t=wideTile();for(let y=off-TILE;y<H;y+=TILE)ctx.drawImage(t,-t.out,y,t.w,TILE+1/SS);
+  const more=Math.ceil(Math.max(0,(VW-RW)/2)/23);
+  for(let c=more;c>=0;c--)for(const d of DECO){const left=d.x<80,x=left?d.x-c*23:d.x+RW-W+c*23;if(x>camX+VW||x+d.s.w<camX)continue;
+    const sy=(((d.y+scroll+c*397)%DECO_LEN)+DECO_LEN)%DECO_LEN-40;if(sy>0&&sy-d.s.h<H)put(d.s,snap(x),snap(sy)-d.s.h)}
+  sides(drawCars)}
+// draws something made for a 160-wide road at both edges of a wide one, each half on its own side
+function sides(fn){for(const r of[0,1]){ctx.save();ctx.translate(r?RW-W:0,0);ctx.beginPath();ctx.rect(r?80:-200,0,280,H);ctx.clip();fn();ctx.restore()}}
+const SIDE_FX=new Set(['smoke','ripples','drips','search','stars','data']);
+function partyFx(){if(SIDE_FX.has(TH.fx)&&!TH.wires){sides(drawFx);return}if(!TH.fx&&!TH.wires)return;
+  // across the whole road, every other stretch mirrored so strings of lights join up
+  for(let i=Math.floor(camX/W);i*W<camX+VW;i++){ctx.save();ctx.translate(i&1?(i+1)*W:i*W,0);if(i&1)ctx.scale(-1,1);ctx.beginPath();ctx.rect(0,0,W+.3,H);ctx.clip();drawFx();ctx.restore()}}
+/* the strip under the score: every lane, how far the enemy has come down it, and where each squad is. On a wide screen each lane's mark sits right above it; on a phone a frame marks the part you can see */
+function laneStrip(){const y=19,h=14,s=Math.min(1,VW/RW),n=lanes.length;ctx.fillStyle=C.panel;ctx.fillRect(0,y,VW,h);ctx.save();if(VW>=RW)ctx.translate(-camX,0);
+  for(let i=0;i<n;i++){const x=(lanes[i]-LANE/2)*s+.8,w=LANE*s-1.6,p=clamp((front[i]||0)/(PY-12),0,1),bad=p>.72;fill(rr(ctx,x,y+1,w,7,1.2),C.coal);
+    if(p>.02){ctx.globalAlpha=bad?.65+.35*Math.sin(T*12):.85;fill(rr(ctx,x,y+1,w*p,7,1.2),bad?C.hot:C.foe);ctx.globalAlpha=1}}
+  for(const q of squads){const x=q.x*s;ctx.globalAlpha=q.down?.5+.4*Math.sin(T*8):1;fill(poly(ctx,[[x-3,y+13.4],[x+3,y+13.4],[x,y+8.6]]),C.ink);fill(poly(ctx,[[x-2.3,y+13],[x+2.3,y+13],[x,y+9.4]]),q.down?C.foe:TEAM_C[q.team][q===me?2:0])}ctx.globalAlpha=1;ctx.restore();
+  if(VW<RW){ctx.lineWidth=.9;ctx.strokeStyle=C.white;rr(ctx,camX*s+.5,y+.5,VW*s-1,8,1.5).stroke();
+    // arrows at the edges: a lane out of sight is in trouble, or a friend there needs help up
+    if(st==='play')for(const side of[-1,1]){const out=x=>side<0?x<camX:x>camX+VW,help=squads.some(q=>q.down&&out(q.x)),bad=lanes.some((x,i)=>out(x)&&front[i]>PY-70);if(!help&&!bad)continue;
+      const x=side<0?9:VW-9,k=1+.12*Math.sin(T*12);ctx.save();ctx.translate(x,PY-46);ctx.scale(side*k,k);ink(poly(ctx,[[-5,-9],[6,0],[-5,9]]),help?C.goodHi:C.hot,2);ctx.restore()}}}
 /* the strip along the bottom: who you are about to pass on the high-score table */
 function drawRival(){
   const r=rivalInfo();if(!r)return;

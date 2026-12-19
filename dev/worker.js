@@ -1,6 +1,7 @@
 // `npm run dev` runs this instead of worker/index.js: the same server, with the debug menu added to the page
 import live from '../worker/index.js';
 import debug from './debug.js';
+export { Room } from '../worker/room.js';
 
 export default {
   async fetch(req, env, ctx) {

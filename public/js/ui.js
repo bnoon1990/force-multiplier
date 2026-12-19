@@ -6,11 +6,23 @@ function hideUI(){dropCheck();ui.hidden=true;ui.replaceChildren()}
 // the title screen tours the places, in fades
 const TOUR=[0,12,4,16,2,13,6,18];let tour=0,tourT=0;
 function touring(dt){const a=tourT;tourT+=dt;if(a<7&&tourT>=7){tour=(tour+1)%TOUR.length;setTheme(TOUR[tour])}if(tourT>7.4)tourT=.4}
-function showTitle(){st='title';tour=tourT=0;setTheme(0);sideBoard();showUI(el('div',{class:'pn'},[
+function showTitle(){if(NET.want)netLeave();if(party||wide)leaveParty();st='title';tour=tourT=0;setTheme(0);sideBoard();showUI(el('div',{class:'pn'},[
   el('button',{class:'go',text:'Play',on:()=>{initAudio();beginRun()}}),
-  el('button',{class:'alt',text:'High scores',on:()=>{initAudio();showBoard(null)}}),tipLink(),
-  el('a',{class:'fine',href:'privacy',text:'About and privacy'})]),true)}
-function pauseGame(){if(st!=='play')return;st='pause';showUI(el('div',{class:'pn'},[
+  el('div',{class:'row'},[el('button',{text:'Play with friends',on:()=>{initAudio();showParty()}}),
+    el('button',{class:'alt',text:'High scores',on:()=>{initAudio();showBoard(null)}})]),tipLink(),
+  el('a',{class:'fine',href:'privacy',text:'About and privacy'})]),true);
+  const c=inviteOf();if(c)showParty('',c)} // arrived from a friend's link
+// the wide road without a connection: the friends are all played by the computer
+function showPractice(){showUI(el('div',{class:'pn'},[el('h2',{text:'Practise offline'}),
+  el('p',{class:'dim',text:'The wide road for two to four squads, with the computer playing your friends.'}),
+  ...[2,3,4].map(n=>el('button',{class:n===4?'go':'',text:n+' squads',on:()=>{makeParty(n);beginRun()}})),
+  el('button',{class:'alt',text:'Back',on:()=>showParty()})]))}
+// the end of a party: nothing is added to the high scores
+function showPartyOver(quit){showUI(el('div',{class:'pn'},[el('h2',{class:quit?'':'bad',text:quit?'Run ended':'Defeated'}),quit?null:el('p',{class:'dim',text:msg}),
+  el('p',{class:'big',text:num(score)}),el('p',{class:'dim',text:stageName(lvl)+' · '+num(runKills)+' helmets knocked off by '+party+' squads'}),
+  el('button',{class:'go',text:'Try stage '+lvl+' again',on:()=>{score=0;shown=0;runKills=0;start(lvl)}}),
+  el('div',{class:'row'},[el('button',{class:'alt',text:'Stage 1',on:newRun}),el('button',{class:'alt',text:'Menu',on:showTitle})])]))}
+function pauseGame(){if(st!=='play')return;if(net){netMenu();return}st='pause';showUI(el('div',{class:'pn'},[
   el('h2',{text:'Paused'}),el('p',{class:'dim',text:'Score '+num(score)+' · '+stageName(lvl)}),
   el('button',{class:'go',text:'Resume',on:()=>{st='play';hideUI();last=performance.now()}}),
   el('button',{text:'Music: '+(musOn?'on':'off'),on:e=>{toggleMusic();e.target.textContent='Music: '+(musOn?'on':'off')}}),
@@ -21,7 +33,7 @@ const NAME_MAX=20;
 // Drops control, invisible and text-direction characters, and stacks of accents that would spill over other rows
 const cleanName=v=>Array.from(String(v).replace(/\s/g,' ').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/ {2,}/g,' ').trimStart()).slice(0,NAME_MAX).join('');
 let myName='';try{myName=cleanName(localStorage.getItem('dr_name')||'')}catch(e){}
-function showOver(quit){
+function showOver(quit){if(party){showPartyOver(quit);return}
   if(score>bestScore){bestScore=score;try{localStorage.setItem('dr_bestscore',score)}catch(e){}}
   const inp=el('input',{id:'nm',placeholder:'Your name',autocomplete:'off',spellcheck:'false',enterkeyhint:'done'});
   const left=el('span',{class:'dim'}),tally=()=>{left.textContent=Array.from(inp.value).length+'/'+NAME_MAX};
@@ -57,13 +69,13 @@ function beginRun(){playScene(1,'Stage 1: '+landName(1),newRun)}
 function showWin(){if(st!=='win')return;const nx=lvl+1;
   if(lvl<LAST){playScene(nx,'Stage '+nx+': '+landName(nx),()=>start(nx),lvl);return}
   if(lvl===LAST){playScene('end','Go home',showEnding,lvl);return}
-  showUI(el('div',{class:'pn'},[el('h2',{text:'Bonus stage clear'}),el('p',{class:'dim',text:stageName(lvl)}),el('p',{text:'Score '+num(score)+' · Army '+num(count)}),
+  showUI(el('div',{class:'pn'},[el('h2',{text:'Bonus stage clear'}),el('p',{class:'dim',text:stageName(lvl)}),el('p',{text:'Score '+num(score)+' · Army '+num(army())}),
     el('button',{class:'go',text:stageName(nx)+': '+landName(nx),on:()=>start(nx)}),
-    el('button',{class:'alt',text:'End run and add to high scores',on:()=>{st='over';showOver(true)}})]))}
+    el('button',{class:'alt',text:party?'End run':'End run and add to high scores',on:()=>{st='over';showOver(true)}})]))}
 function showEnding(){st='win';showUI(el('div',{class:'pn'},[el('h2',{text:'The city is free'}),
-    el('p',{class:'story',text:'All 20 stages cleared, and '+num(count)+' of you made it home.'}),
+    el('p',{class:'story',text:'All 20 stages cleared, and '+num(army())+' of you made it home.'}),
     el('p',{class:'big',text:num(score)}),el('p',{class:'dim',text:'Includes 5,000 for finishing the story'}),
-    el('button',{class:'go',text:'Add your name to the high scores',on:()=>{st='over';showOver(true)}}),
+    el('button',{class:'go',text:party?'Finish':'Add your name to the high scores',on:()=>{st='over';showOver(true)}}),
     el('button',{class:'alt',text:'Play on: bonus stages',on:()=>start(LAST+1)})]))}
 
 /* ---------- shared high-score table ---------- */
@@ -81,12 +93,13 @@ async function openRun(){RUN=null;try{const r=await api('run',{});RUN=r.run||nul
 /* Turnstile: Cloudflare's check that a person is posting the score. Its script loads only on the game-over screen, only when the
    score server is there. It is invisible unless Cloudflare is unsure, then it shows a box to tick. */
 let tsLoad=null,tsId=null,tsWait=null;
-function humanCheck(box){tsId=null;if(!RUN||!TS_KEY)return;
+// action: what it is for, 'score' or 'party'
+function humanCheck(box,action='score'){tsId=null;if(action==='score'&&!RUN||!TS_KEY)return;
   tsLoad=tsLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=ok;s.onerror=()=>{tsLoad=null;no()};document.head.append(s)});
-  tsLoad.then(()=>{if(!box.isConnected)return;tsId=turnstile.render(box,{sitekey:TS_KEY,action:'score',appearance:'interaction-only',theme:'dark',size:'flexible',
+  tsLoad.then(()=>{if(!box.isConnected)return;tsId=turnstile.render(box,{sitekey:TS_KEY,action,appearance:'interaction-only',theme:'dark',size:'flexible',
     callback:()=>{if(tsWait){tsWait();tsWait=null}}})},()=>{})}
 // the token, waiting up to 20 seconds for the check to finish
-async function humanToken(){if(tsId===null||!globalThis.turnstile)return'';
+async function humanToken(){if(tsLoad)try{await tsLoad}catch(e){}if(tsId===null||!globalThis.turnstile)return'';
   let t=turnstile.getResponse(tsId);if(t)return t;
   await new Promise(r=>{tsWait=r;setTimeout(r,20000)});return turnstile.getResponse(tsId)||''}
 function localScores(){try{return JSON.parse(localStorage.getItem('dr_scores')||'[]')}catch(e){return[]}}
@@ -147,15 +160,17 @@ document.getElementById('coffee').addEventListener('click',e=>{initAudio();if(st
 joke.addEventListener('click',()=>joke.hidden=true);
 
 /* ---------- input ---------- */
-let down=false;
-function toXY(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+let down=false,grab=0;
+// where a finger or the mouse sends the squad. When the view follows the squad, dragging moves it by the distance dragged: going to the finger would set it running
+function steer(x,first){if(party&&VW<RW){if(!first)me.tx=clamp(me.tx+(x-grab)*1.5,30,RW-30);grab=x}else me.tx=x+camX}
+function toXY(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*VW,(e.clientY-r.top)/r.height*H]}
 cv.addEventListener('pointerdown',e=>{const[x,y]=toXY(e);initAudio();e.preventDefault();
   if(st==='splash'){splashTap();return}
   if(st==='scene'){tapScene();return}
-  if(y<20&&x>138){toggleMusic();return}
-  if(y<20&&x>116&&x<=138&&st==='play'){pauseGame();return}
-  if(st==='play'){down=true;tx=x}},{passive:false});
-addEventListener('pointermove',e=>{if(down&&st==='play')tx=toXY(e)[0]});
+  if(y<20&&x>VW-22){toggleMusic();return}
+  if(y<20&&x>VW-44&&x<=VW-22&&st==='play'){pauseGame();return}
+  if(st==='play'){down=true;steer(x,1)}},{passive:false});
+addEventListener('pointermove',e=>{if(down&&st==='play')steer(toXY(e)[0])});
 addEventListener('pointerup',()=>down=false);addEventListener('pointercancel',()=>down=false);
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
@@ -169,13 +184,13 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'||e.key==='d')keyDir=1;
 });
 addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))keyDir=0});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')pauseGame()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'&&!net)pauseGame()});
 
 /* ---------- offline play: sw.js keeps a copy of the game's files (Chrome, Safari, Firefox and Edge; needs https or localhost) ---------- */
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- loop ---------- */
-startSplash();
+if(wasIn(inviteOf())){showTitle();netJoin(inviteOf())}else startSplash(); // reloading the page in a party goes straight back to it
 // sprites with lettering are redrawn once the web font arrives
 try{Promise.all([document.fonts.load('10px "Lilita One"'),document.fonts.load('700 10px Rubik')]).then(()=>{PLUS=null},()=>{})}catch(e){}
 let last=performance.now();

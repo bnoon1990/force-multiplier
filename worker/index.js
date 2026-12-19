@@ -1,10 +1,15 @@
-/* High scores. Everything else is a static file from public/.
+/* High scores and parties. Everything else is a static file from public/.
+   GET  /api/party   may a party start? Returns { state, key }: state is '' for yes, or why not (see limits.js)
+   POST /api/party   { ts, pass } makes a party, returns { code }, six digits to share, or { error }. pass is only needed once the day's public share is used
+   GET  /api/party/123456   a WebSocket to that party's room (see room.js)
    POST /api/run     opens a run when a game starts, returns { run, key }: key is the public Turnstile site key
    POST /api/stage   { run, level, score } after each stage won, returns { ok } or { error }: the server follows the game as it goes
    GET  /api/scores  the top 20 of all time; /api/scores?when=today the top 20 today (by the date in London)
    POST /api/scores  { run, name, score, level, crown, ts }, returns { ok } or { error }. ts is a Turnstile token: no score is saved without one
    The X-Player header is a random id made by the browser. Only its hash is stored. */
 import { cleanName, nameOk, scoreOk, gainOk, STAGE_MIN, LAST } from './rules.js';
+import { closed, isOpen, note, passOk, whoIs } from './limits.js';
+export { Room } from './room.js';
 
 const TOP = 20, RUN_LIFE = 24 * 3600e3;
 // Turnstile: Cloudflare's check that a person, not a script, is posting. Fails closed: no secret, no answer or no pass means no score
@@ -75,6 +80,27 @@ async function post(req, env, player) {
   return json({ ok: true });
 }
 
+async function newParty(req, env) {
+  let b; try { b = await req.json() } catch { return json({ error: 'json' }, 400) }
+  const ip = req.headers.get('cf-connecting-ip'), who = await whoIs(env, ip), pass = !!b?.pass && await passOk(env, b.pass);
+  if (env.PARTIES === 'off') return json({ error: 'off' }, 503);
+  if (b?.pass && !pass) return json({ error: 'pass' }, 403);
+  if (!pass) { const no = await closed(env, who); if (no) return json({ error: no }, 503); if (!await human(env, b?.ts, ip)) return json({ error: 'human' }, 403) }
+  for (let i = 0; i < 8; i++) {
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+    const r = await env.ROOM.get(env.ROOM.idFromName(code)).fetch('https://room/create?code=' + code + (pass ? '&pass=1' : ''), { method: 'POST' });
+    if (r.status === 204) { await note(env, code, who, pass); return json({ code }) }
+  }
+  return json({ error: 'busy' }, 503);
+}
+
+// A code nobody is using is answered here, so guessing codes never wakes a room
+async function joinParty(req, env, code) {
+  if (await isOpen(env, code)) return env.ROOM.get(env.ROOM.idFromName(code)).fetch(req);
+  const [mine, theirs] = Object.values(new WebSocketPair()); theirs.accept(); theirs.send('{"t":"no","why":"none"}'); theirs.close(1000, 'no party');
+  return new Response(null, { status: 101, webSocket: mine });
+}
+
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url);
@@ -88,6 +114,10 @@ export default {
       if (pathname === '/api/scores' && req.method === 'POST') return await post(req, env, await playerOf(req));
       if (pathname === '/api/run' && req.method === 'POST') return await openRun(env);
       if (pathname === '/api/stage' && req.method === 'POST') return await stage(req, env);
+      if (pathname === '/api/party' && req.method === 'GET') return json({ state: await closed(env, await whoIs(env, req.headers.get('cf-connecting-ip'))), key: env.TURNSTILE_KEY });
+      if (pathname === '/api/party' && req.method === 'POST') return await newParty(req, env);
+      const code = /^\/api\/party\/(\d{6})$/.exec(pathname)?.[1];
+      if (code && req.headers.get('upgrade') === 'websocket') return await joinParty(req, env, code);
       return json({ error: 'not found' }, 404);
     } catch (e) { console.error(e); return json({ error: 'server' }, 500) }
   }

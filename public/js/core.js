@@ -2,10 +2,19 @@
 const W=160,H=288,PY=236,LX=[44,80,116];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('ui');
 let SS=4;
+/* party: how many squads share the road, 0 when playing alone. lanes: the middle of each lane. RW: how wide the road picture is, verges included.
+   VW: how much of it the canvas shows. Alone, both are W. In a party a wide screen shows all of it and scenery beyond; a phone shows W, and camX follows your squad */
+// net: 1 when this browser is following a party's server (see net.js). It then moves and draws everything itself, but the server decides who is hit, hurt and paid
+let net=0;
+let party=0,lanes=LX,RW=W,VW=W,camX=0,wide=false;
+const LANE=36,VW_MAX=620;
+function setParty(n){party=n;const k=n?2*n+1:3;lanes=Array.from({length:k},(_,i)=>LX[0]+i*LANE);RW=W+(k-3)*LANE}
+function setView(on){wide=!!on;camX=0;fit();document.body.classList.toggle('party',wide)}
 function fit(){
-  const s=Math.min(innerWidth/W,innerHeight/H),dpr=globalThis.devicePixelRatio||1;
-  cv.width=Math.round(W*Math.max(2,Math.min(6,s*dpr)));SS=cv.width/W;cv.height=Math.round(H*SS);
-  cv.style.width=W*s+'px';cv.style.height=H*s+'px';
+  VW=wide?Math.max(W,Math.min(VW_MAX,Math.round(H*innerWidth/innerHeight))):W;
+  const s=Math.min(innerWidth/VW,innerHeight/H),dpr=globalThis.devicePixelRatio||1;
+  cv.width=Math.round(VW*Math.max(2,Math.min(6,s*dpr)));SS=cv.width/VW;cv.height=Math.round(H*SS);
+  cv.style.width=VW*s+'px';cv.style.height=H*s+'px';
   document.documentElement.style.setProperty('--cw',W*s+'px');document.documentElement.style.setProperty('--ch',H*s+'px')}
 addEventListener('resize',fit);fit();
 

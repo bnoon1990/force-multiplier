@@ -153,7 +153,7 @@ let SC=null;
 const VOICE={Wren:330,Pip:520,Odd:200,Rook:220,'The Warlord':90},CPS=55; // letters a second
 // clear: the stage that was just won, shown above the scene with the score and the road so far
 function playScene(id,label,done,clear){
-  const s=SCENES[id];if(!s){done();return}
+  const s=SCENES[id];if(!s){done();return}if(wide)setView(0);
   const i=id==='end'?THEMES.length-1:id-1;st='scene';SC={s,bg:s.bg||THEMES[i].k,tr:id==='end'?0:THEMES[i].tr,done,clear,t0:T,n:-1,blip:0,on:el('span'),off:el('span',{class:'off',text:s.t}),say:s.t.length/CPS};
   if(s.fx&&s.fx.includes('flash'))flash=.3;if(s.fx&&s.fx.includes('shake')&&AC)slamSound(1);
   const go=el('button',{class:'go',text:label,on:endScene});

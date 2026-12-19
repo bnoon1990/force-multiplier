@@ -45,6 +45,10 @@ const UNI=3,P_FOES=[ // UNI uniforms to a set, so a crowd never looks copied and
   {hat:PURPLE,band:PURPLE_DK,body:C.foe,shade:C.foeDk,skin:C.skin,leg:C.foeHat,angry:1,bell:1}];
 const LOAD=UNI*2;
 const BLUE=team(P_SQUAD,'back'),BLUE_GUN=team(P_SQUAD,'gun'),BLUE_FACE=team(P_SQUAD),BLUE_KO=soldier(0,P_SQUAD,'ko'),BLUE_HELM=helmet(P_SQUAD);
+// each squad of a party in its own colours: yours is blue. Drawn the first time a party needs them
+const TEAM_C=[[C.squad,C.squadDk,C.squadHi,C.squadDeep],[C.good,'#23744a',C.goodHi,C.goodDk],['#f2a93b','#b0692a','#ffe9b0','#693c2b'],['#b36bf0','#6a3fb8','#e7c4ff','#3d2a78']];
+const TEAM_ART=[{back:BLUE,gun:BLUE_GUN,face:BLUE_FACE,ko:BLUE_KO,helm:BLUE_HELM}];
+const teamArt=i=>TEAM_ART[i]||=(([body,shade,band,leg])=>{const p={...P_SQUAD,hat:shade,band,body,shade,leg};return{back:team(p,'back'),gun:team(p,'gun'),face:team(p),ko:soldier(0,p,'ko'),helm:helmet(p)}})(TEAM_C[i]);
 const RED=P_FOES.map(p=>team(p)),W_RED=RED.map(t=>t.map(lit)),RED_KO=P_FOES.map(p=>soldier(0,p,'ko')),W_KO=RED_KO.map(lit),RED_HELM=P_FOES.map(helmet);
 
 /* brute, 24x26, feet at (12,25) */

@@ -17,7 +17,7 @@
   const grid = (cls, ...kids) => { const d = document.createElement('div'); d.className = 'g ' + cls; d.append(...kids); return d };
   const label = t => { const d = document.createElement('div'); d.textContent = t; return d };
   // go straight to a boss, with about the army you would have by then
-  const toBoss = fin => { const e = events.find(e => e.ty === 'boss' && !!e.fin === fin); if (!e) return; while (ev < events.length && events[ev] !== e) ev++; lt = e.t - .5; stageT = 0; count = Math.round(e.hp / (fin ? 20 : 13)) };
+  const toBoss = fin => { const e = events.find(e => e.ty === 'boss' && !!e.fin === fin); if (!e) return; while (ev < events.length && events[ev] !== e) ev++; lt = e.t - .5; stageT = 0; { const n = Math.round(e.hp / (fin ? 20 : 13) / (party ? party * BOSS : 1)); for (const q of squads) q.count = n } };
   const go = L => {
     SC = null; newRun();
     if (from === 'story' && L <= LAST) { lvl = L - 1; playScene(L, 'Stage ' + L + ': ' + landName(L), () => start(L), L > 1 ? L - 1 : undefined) }
@@ -27,8 +27,10 @@
   const toggle = (t, f) => b(t, e => e.classList.toggle('on', f()));
   const box = document.createElement('div'); box.className = 'box'; box.hidden = true;
   box.append(label('Begin at'), grid('', ...starts),
+    label('Squads on the road'), grid('t', ...[0, 2, 3, 4].map(n => b(n ? n + ' squads' : 'Just you', e => { if (n) makeParty(n); else leaveParty(); for (const k of e.parentNode.children) k.classList.toggle('on', k === e) }))),
     label('Stage'), grid('s', ...Array.from({ length: LAST + 1 }, (_, i) => b(i < LAST ? i + 1 + '. ' + landName(i + 1) : 'Bonus stage 1', () => go(i + 1)))),
-    label('While playing'), grid('t', b('+100 army', () => { count = Math.min(9999, count + 100) }), b('Gatling', () => { gunT = GUN_MAX }), b('Win stage', () => { if (st === 'play') win() }),
+    label('While playing'), grid('t', b('+100 army', () => { me.count = Math.min(9999, me.count + 100) }), b('Gatling', () => { me.gunT = GUN_MAX }), b('Win stage', () => { if (st === 'play') win() }),
+      b('Lag 0 ms', e => { NET.lag = NET.lag >= 400 ? 0 : NET.lag ? NET.lag * 2 : 100; e.textContent = 'Lag ' + NET.lag + ' ms' }),
       toggle('Can’t be hurt', () => god = !god), b('Speed ×1', e => { speed = speed === 4 ? 1 : speed * 2; e.textContent = 'Speed ×' + speed }), b('Ending', () => { SC = null; newRun(); lvl = LAST; crowned = 1; st = 'win'; playScene('end', 'Go home', showEnding, LAST); box.hidden = true })));
   const root = document.createElement('div'); root.id = 'dbg'; root.append(box, b('DEV', () => { box.hidden = !box.hidden }, 'tab'));
   document.body.append(root);

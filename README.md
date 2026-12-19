@@ -6,12 +6,15 @@
 
 A lane shooter for the browser. Your squad holds the bottom of the screen and fires by itself: grab +1 banners, pick up Gatling guns, mow down the marching columns, break padlocks for big bonuses and beat a different boss in each of 20 stages, from a quiet village to a neon city. There are shared high scores for today and all time.
 
+**Play with friends:** up to four squads share one wide road, each on their own phone or computer. Start a party and send the link.
+
 ## How it's built
 
 - **No framework, no build step, no dependencies in the page.** Plain JavaScript on a canvas. Every sprite, animation and note of music is generated in code, so the game's code is about 75 KB compressed, with no sprite sheets or sound files to download.
 - **Private by design.** No cookies, analytics, ads or accounts. A player is a random id in their own browser, and the server stores only a hash of it, the name they choose, their score and when. See the [privacy page](https://forcemultipliergame.com/privacy).
 - **Free to run.** One [Cloudflare Worker](https://developers.cloudflare.com/workers/) serves the game and a small score API, with [D1](https://developers.cloudflare.com/d1/) (SQLite) for the high scores. Everything fits in Cloudflare's free plan, so the only cost is the domain.
 - **Hard to cheat, hard to abuse.** The server follows each game stage by stage and refuses scores that come too fast for the time played. [Turnstile](https://developers.cloudflare.com/turnstile/) checks that a person is posting, two layers of rate limiting turn floods away, and names are filtered for rudeness and links.
+- **Online parties without a game server to look after.** Each party is a [Durable Object](https://developers.cloudflare.com/durable-objects/) that plays by the very same files as the browser, so every screen agrees. See [the plan](docs/multiplayer-plan.md).
 - **Works offline.** A small service worker keeps a copy, and it installs to a phone's home screen.
 
 ## Make your own
@@ -28,6 +31,18 @@ npm run dev:phone    # the same, also reachable from a phone on your wifi at htt
 
 The **DEV** button (or the ` key) opens the debug menu: jump to any stage, boss or story screen, add soldiers, speed up, or play without taking losses.
 
+### Try a party on your own
+
+Start the game as above, choose **Play with friends**, then **Start a party**. In a second terminal, send in simulated friends. They join over a real connection, as other phones would, and play by themselves:
+
+```
+npm run friends -- 482913          # three friends join your party (use your own code)
+npm run friends -- 482913 2 150    # two friends, with a 150 ms delay
+npm run friends                    # they start the party and give you the link
+```
+
+The DEV menu can add a delay to your own connection. `npm run test:party` plays whole parties without you and checks that every screen agrees with the server. It takes about a minute and a half. `npm run test:limits` checks what keeps parties inside the free daily allowance.
+
 ## Put it live
 
 Only `public/` is ever uploaded as the site. Scores are protected three ways: Turnstile (Cloudflare's invisible check that a person is posting), a rate limit in the server, and a rate-limit rule at Cloudflare's edge that turns floods away before they reach the server.
@@ -36,6 +51,7 @@ Only `public/` is ever uploaded as the site. Scores are protected three ways: Tu
 npx wrangler login                              # once: approve in the browser
 npx wrangler d1 create force-multiplier-scores     # once: copy the id into wrangler.jsonc
 npx wrangler secret put TURNSTILE_SECRET        # once: the secret key of the Turnstile widget
+npx wrangler secret put PARTY_PASS              # once: the password for starting parties after 60% of the day's free allowance
 npm test && npm run deploy
 npx wrangler logout                             # when done
 ```
@@ -65,14 +81,20 @@ npx wrangler d1 execute DB --remote --command "DELETE FROM scores WHERE name = '
 | `public/js/stages.js` | The 20 places, in order: colours, scenery, weather, music and boss |
 | `public/js/audio.js` | Sound effects and the soundtrack |
 | `public/js/game.js` | Level generation, rules and the update loop |
+| `public/js/party.js` | Parties of two to four squads on a wider road: their stages, going down and getting up, and computer-controlled friends |
+| `public/js/net.js` | Playing online: the connection, hiding the delay, and the party screens |
 | `public/js/draw.js` | Rendering |
 | `public/js/story.js` | `SCENES` has one short screen per stage, so lines are easy to edit |
 | `public/js/ui.js` | Menus, high scores, input and the main loop |
 | `worker/` | The score server: `index.js` handles requests, `rules.js` decides which scores and names are allowed |
+| `worker/room.js`, `worker/sim.js` | One online party. The room runs the same game files as the browser, and its copy decides what happens |
+| `worker/limits.js` | Shares out the free daily allowance for parties: 60% for anyone, the rest for people with the password |
 | `migrations/` | The database tables |
 | `dev/` | The debug menu. Never deployed |
 | `tools/balance-sim.mjs` | A bot that plays every stage to check difficulty |
+| `tools/party-sim.mjs` | The same for parties |
 | `tools/score-test.mjs` | Tests for the score server (`npm test`) |
+| `tools/party-test.mjs`, `tools/limits-test.mjs`, `tools/friends.mjs` | Tests for online parties and their limits, and simulated friends to play with. All use `tools/player.mjs` |
 
 ## Making a themed edition
 
@@ -91,6 +113,8 @@ Run it after any change to enemies, bosses or scoring. The usual bot holds the l
 The march is set by `THICK` (soldiers a second) and `HOLD` (their health as a share of the army's firepower) at the top of the march section in `public/js/game.js`.
 
 After changing points or stage lengths, check that `scoreMax` and `STAGE_MIN` in `worker/rules.js` still leave room for a very good run.
+
+For parties, `node tools/party-sim.mjs 4 1,10,20 6` plays three stages six times each with four computer-controlled squads. Add `idle`, `lane` or `pack` to see how a badly run team does: `lane` and `pack` should lose.
 
 ## Notes
 
