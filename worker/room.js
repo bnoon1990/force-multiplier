@@ -42,7 +42,7 @@ export class Room extends DurableObject {
     // Cloudflare puts a room with nobody in it to sleep within seconds, and it wakes up remembering only what it saved. So the party is saved as it is made and
     // at every stage: a host can leave the page to send the link, and a restart loses at most the stage being played
     ctx.blockConcurrencyWhile(async () => { const s = await ctx.storage.get('room');
-      if (s) { Object.assign(this, { code: s.code, lvl: s.lvl, score: s.score, pass: !!s.pass, born: s.born, phase: s.phase, run: s.run || null, best: s.best || null }); this.members = s.members.map(m => ({ ...m, ws: null, ready: false })) } });
+      if (s) { Object.assign(this, { code: s.code, lvl: s.lvl, score: s.score, pass: !!s.pass, born: s.born, phase: s.phase, run: s.run || null, best: s.best || null }); this.members = s.members.map(m => ({ ...m, ws: null, ready: false })); this.joined = Math.max(0, ...s.members.map(m => m.joined || 0)) } });
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -83,7 +83,7 @@ export class Room extends DurableObject {
       const spare = this.phase === 'play' ? this.members.find(m => m.bot && m.seat >= 0) || this.members.find(m => !m.ws && !m.token) : this.members.length < MAX ? null : this.members.find(m => m.bot) || this.members.find(m => !m.ws);
       if (spare) m = spare; else if (this.members.length < MAX) this.members.push(m = { seat: -1 });
       else { ws.send('{"t":"no","why":"full"}'); ws.close(1000, 'full'); return null }
-      Object.assign(m, { token, bot: false, ready: false, joined: ++this.joined });
+      Object.assign(m, { token, bot: false, ready: false, joined: ++this.joined }); // joined: their place in the order people came, and how screens tell them apart
     }
     if (!nameOk(name)) name = 'Player ' + (this.members.indexOf(m) + 1);
     Object.assign(m, { ws, name, away: false, left: 0 }); this.act = Date.now(); this.msgs += MSGS_PER_REQ; this.startBeat(); this.tell();
@@ -100,7 +100,7 @@ export class Room extends DurableObject {
   // the clearing up is a stored alarm, so a restart can't leave a forgotten party behind. A sleeping room uses none of the day's allowance
   emptySoon(ms) { this.stop(); this.save(); this.ctx.storage.setAlarm(Date.now() + ms) }
   save() { const phase = this.phase === 'lobby' ? 'lobby' : 'between'; // a stage cut short is played again from its start
-    return this.ctx.storage.put('room', { at: Date.now(), phase, code: this.code, lvl: this.lvl, score: this.score, pass: this.pass, born: this.born, run: this.run, best: this.best, members: phase === 'lobby' ? [] : this.members.filter(m => m.bot || m.token).map(({ token, name, bot }) => ({ token, name, bot, seat: -1 })) }) }
+    return this.ctx.storage.put('room', { at: Date.now(), phase, code: this.code, lvl: this.lvl, score: this.score, pass: this.pass, born: this.born, run: this.run, best: this.best, members: phase === 'lobby' ? [] : this.members.filter(m => m.bot || m.token).map(({ token, name, bot, joined }) => ({ token, name, bot, joined, seat: -1 })) }) }
   async alarm() { if (this.here().length) { await this.ctx.storage.setAlarm(Date.now() + KEEP); return }
     this.stop(); this.phase = 'none'; this.members = []; this.game = null; this.lvl = 1; this.score = 0; this.run = this.best = null; const code = this.code; await this.ctx.storage.deleteAll(); await forget(this.env, code).catch(e => console.error(e)) }
   // once a minute while anyone is here: note what has been used, and close the room if nobody is really playing
@@ -116,7 +116,7 @@ export class Room extends DurableObject {
     this.pass = true; this.act = Date.now(); this.save(); this.begin() }
   send(m, msg) { try { m.ws?.send(msg) } catch {} }
   all(msg) { for (const m of this.members) if (m.ws) this.send(m, msg) }
-  tell() { for (const m of this.here()) this.send(m, JSON.stringify({ t: 'party', code: this.code, phase: this.phase, lvl: this.lvl, score: this.score, you: this.members.indexOf(m), list: this.members.map(o => ({ name: o.name, bot: !!o.bot, ready: !!o.ready, from1: !!o.from1, here: !!o.ws || !!o.bot, auto: !o.bot && (!o.ws || !!o.away), left: !o.bot && !o.token })), lead: this.members.indexOf(this.leader()), best: this.best, run: !!this.run, go: this.waitT ? Math.max(0, this.waitAt - Date.now()) : 0 })) }
+  tell() { for (const m of this.here()) this.send(m, JSON.stringify({ t: 'party', code: this.code, phase: this.phase, lvl: this.lvl, score: this.score, you: this.members.indexOf(m), list: this.members.map(o => ({ id: o.joined || 0, name: o.name, bot: !!o.bot, ready: !!o.ready, from1: !!o.from1, here: !!o.ws || !!o.bot, auto: !o.bot && (!o.ws || !!o.away), left: !o.bot && !o.token })), lead: this.members.indexOf(this.leader()), best: this.best, run: !!this.run, go: this.waitT ? Math.max(0, this.waitAt - Date.now()) : 0 })) }
   // whoever has been here longest names the team, and does nothing else that the others can't
   leader() { return this.here().reduce((a, m) => !a || (m.joined || 0) < (a.joined || 0) ? m : a, null) }
   async nameTeam(m, { name, id }) {

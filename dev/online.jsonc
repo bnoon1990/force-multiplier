@@ -1,6 +1,8 @@
 // A test copy on the internet, apart from the live game: its own Worker, database and party rooms. It does share the account's free daily allowance.
+// It isn't up at the moment. To put it up, make its database and copy the id it prints into database_id below, then apply and deploy:
+//   npx wrangler d1 create force-multiplier-test
 //   npx wrangler d1 migrations apply DB --remote -c dev/online.jsonc && npx wrangler deploy -c dev/online.jsonc
-// To take it down: npx wrangler delete -c dev/online.jsonc
+// To take it down: npx wrangler delete -c dev/online.jsonc && npx wrangler d1 delete force-multiplier-test
 {
   "name": "force-multiplier-test",
   "account_id": "5395c869d365c0b63132f4d47db837f3",
@@ -11,7 +13,7 @@
   "preview_urls": false,
   "rules": [{ "type": "Text", "globs": ["**/public/js/*.js", "**/sim.js"], "fallthrough": false }],
   "assets": { "directory": "../public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "force-multiplier-test", "database_id": "e3a996a9-2e65-4c2c-a177-8e3c6bc1ef49", "migrations_dir": "../migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "force-multiplier-test", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../migrations" }],
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "rooms", "new_sqlite_classes": ["Room"] }],
   // Cloudflare's public Turnstile test keys: the check always passes. More parties from one address than live, so one person can test

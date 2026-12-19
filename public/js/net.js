@@ -27,7 +27,7 @@ function connect(){
 
 const wasIn=code=>{try{const k=JSON.parse(sessionStorage.getItem('dr_party')||'{}');return code&&k.code===code?k.token:''}catch(e){return''}};
 function netJoin(code){NET.clock=NET.clock||startClock();
-  NET.code=code;NET.want=true;NET.tries=0;NET.party=null;NET.token='';
+  NET.code=code;NET.want=true;NET.tries=0;NET.party=null;NET.seen=new Map();NET.token='';
   // the token is kept for this tab, so reloading the page gives you your own squad back
   NET.token=wasIn(code)||newId();try{sessionStorage.setItem('dr_party',JSON.stringify({code,token:NET.token}))}catch(e){}
   try{history.replaceState(null,'','#'+code)}catch(e){}
@@ -39,7 +39,7 @@ function netLeave(){netSend({t:'bye'});NET.want=false;const s=NET.sock;NET.sock=
 function netSaid(m){
   if(m.t==='p'){NET.rtts.push((netNow()-m.p)/1000);if(NET.rtts.length>12)NET.rtts.shift();const r=[...NET.rtts].sort((a,b)=>a-b);
     NET.rtt=Math.min(.6,(r[0]+r[r.length>>1])/2)} // the quickest there and back, plus the usual hold-up one way
-  else if(m.t==='party'){const was=NET.party;NET.party=m;NET.goAt=m.go?netNow()+m.go:0;if(net)netWho(was,m);if(NET.cut){NET.cut=false;if(m.phase!=='play'&&NET.screen!=='leaving')NET.screen='wait'}refreshTeam();if(NET.screen==='lobby'||NET.screen==='wait')showLobby()}
+  else if(m.t==='party'){const was=NET.party;NET.party=m;NET.goAt=m.go?netNow()+m.go:0;if(net)netWho(m);netNews(was,m);if(NET.cut){NET.cut=false;if(m.phase!=='play'&&NET.screen!=='leaving')NET.screen='wait'}refreshTeam();if(NET.screen==='lobby'||NET.screen==='wait')showLobby()}
   else if(m.t==='start'){if(NET.screen!=='leaving')netStart(m)}
   else if(m.t==='named')teamSays(m.bad==='name'?'That name can’t go on the board. Try another.':'Couldn’t save it. Try again.');
   else if(m.t==='no'){NET.want=false;netLeave();showParty(({full:'That party is full.',idle:'The party closed because nobody was playing.',long:'The party closed after three hours. Start another to keep going.',spent:WHY.spent})[m.why]||'No party has that code. Check it, or start your own.')}
@@ -57,8 +57,17 @@ function netStart(m){
   crowned=0;start(m.lvl);events=[];initAudio()}
 // who is playing each squad. If someone leaves or drops out, the computer plays theirs until the stage ends, with a robot beside the name
 const byRobot=p=>p.bot||p.auto;
-function netWho(was,m){if(m.phase!=='play')return;squads.forEach((q,i)=>{const p=m.list[i],o=was?.list[i];if(!p)return;q.name=p.name;q.auto=byRobot(p);
-  if(q!==me&&o&&was.phase==='play'&&byRobot(o)!==byRobot(p)&&!q.down)pops.push({x:q.x,y:PY-32,s:p.name+(p.left?' left':p.auto?' is away':' is here'),l:1.8,c:p.auto?C.gold:C.goodHi,z:11})})}
+function netWho(m){if(m.phase!=='play')return;squads.forEach((q,i)=>{const p=m.list[i];if(p){q.name=p.name;q.auto=byRobot(p)}})}
+// tell everyone when somebody joins, leaves, drops out or is back, whatever is on the screen. Dropping out is only worth saying once it has lasted 2 seconds
+const AWAY_MS=2000,whereIs=id=>{const p=NET.party?.list.find(p=>p.id===id&&!p.bot);return!p||p.left?'left':p.auto&&NET.party.phase!=='lobby'?'away':'here'};
+function netNews(was,m){const mine=m.list[m.you]?.id,seen=NET.seen;
+  for(const p of m.list)if(!p.bot&&p.id&&p.id!==mine&&!p.left&&!seen.has(p.id)){seen.set(p.id,{name:p.name,at:'here'});if(was)tellOf(p.name,'joined')}
+  for(const[id,s]of seen){const at=whereIs(id);if(at===s.at)continue;
+    if(at==='left'){seen.delete(id);if(s.at!=='left')tellOf(s.name,'left')}
+    else if(at==='here'){s.at=at;tellOf(s.name,'is back')}
+    else if(!s.wait)s.wait=setTimeout(()=>{s.wait=0;if(NET.seen===seen&&seen.has(id)&&s.at==='here'&&whereIs(id)==='away'){s.at='away';tellOf(s.name,'is away')}},AWAY_MS)}}
+function tellOf(name,what){const gone=what==='left'||what==='is away';toast(name+' '+what,gone&&NET.party.phase==='play'?'The computer is playing their squad':'',!gone,gone&&NET.party.phase==='play'?ROBOT:null);
+  beep(gone?440:523,.09,'triangle',.05);setTimeout(()=>beep(gone?330:659,.12,'triangle',.05),90)}
 // between stages: the next one starts when everyone is ready, or when this runs out. It shows on the story's button, and on the waiting screen
 const startClock=()=>setInterval(()=>{if(!NET.goAt||!NET.want)return;const s=Math.max(0,Math.ceil((NET.goAt-netNow())/1000)),b=document.querySelector(NET.screen==='story'||NET.screen==='over'?'#ui .go':'#ui .soon');
   if(!b)return;if(b.className==='soon')b.textContent='Starting in '+s;else{b.dataset.say=b.dataset.say||b.textContent;b.textContent=b.dataset.say+' ('+s+')'}},250);

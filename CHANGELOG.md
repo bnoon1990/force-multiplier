@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
+## 1.2.1 (2026-12-19)
+
+- In a party, a notice at the top of the screen says when someone joins, leaves, drops out or comes back, in the lobby, during a stage and between stages. It used to be small text over their squad, often off the side of a phone's screen. A connection lost for less than two seconds isn't mentioned.
+
 ## 1.2 (2026-12-19)
 
 ### Party high scores

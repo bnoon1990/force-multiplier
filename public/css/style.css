@@ -113,3 +113,8 @@ body.party #side,body.party #coffee{display:none}
 .who4{list-style:none;margin:6px 0 2px;padding:0;text-align:left}.who4 li{display:grid;grid-template-columns:auto 1fr auto;gap:10px}
 .who4 .bot{height:1.15em;margin-left:.4em;vertical-align:-.2em}.who4 .dot{width:.9em;height:.9em;border-radius:50%;border:2px solid var(--ink);align-self:center}
 .join{align-items:stretch;margin-top:12px}.join input{margin:0;flex:1.6;min-width:0;font-size:1.1em;letter-spacing:.06em}.join button{margin-top:0}
+/* short notices at the top of a party: who has left, dropped out, come back or joined */
+#toasts{position:absolute;left:50%;top:calc(50% - var(--ch)*.36);transform:translateX(-50%);width:var(--cw);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font:700 clamp(14px,calc(var(--cw)/23),19px)/1.25 Rubik,'Avenir Next',system-ui,sans-serif;color:var(--white)}
+.toast{display:flex;align-items:center;gap:.6em;max-width:88%;box-sizing:border-box;padding:.5em .9em;background:var(--ink);border:2px solid var(--gold);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:toast 4s both}
+.toast.ok{border-color:var(--goodHi,#a7f070)}.toast img{height:1.7em;flex:none}.toast small{display:block;font-weight:500;font-size:.82em;opacity:.85}
+@keyframes toast{0%{opacity:0;transform:translateY(-14px)}6%,90%{opacity:1;transform:none}100%{opacity:0}}

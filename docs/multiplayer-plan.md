@@ -89,7 +89,7 @@ So: start with a WebSocket, and keep sending and receiving in `net.js` alone so 
 | Event | What happens |
 | --- | --- |
 | Phone locks or signal drops | The computer plays the squad until the stage ends. The browser reconnects by itself, and reloading the page puts you back in your own squad |
-| Someone leaves for good | The computer plays their squad to the end of the stage, with a small robot beside their name, the same as any computer teammate. The next stage is built for the players left |
+| Someone leaves for good | The computer plays their squad to the end of the stage, with a small robot beside their name, the same as any computer teammate. A notice at the top of every screen says they left. The next stage is built for the players left |
 | The person who made the party leaves | Nothing. Anyone in the party can press Start |
 | Between stages | The next stage starts when everyone is ready, or 20 seconds after the first person is. Nobody is in charge, so nobody can hold the others up |
 | Everyone leaves the page, to send the link for example | The party is kept for 10 minutes |

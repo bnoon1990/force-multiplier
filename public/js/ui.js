@@ -2,6 +2,9 @@
 const el=(tag,props={},kids=[])=>{const e=document.createElement(tag);for(const k in props){if(k==='text')e.textContent=props[k];else if(k==='on')e.addEventListener('click',props[k]);else e.setAttribute(k,props[k])}kids.forEach(c=>c&&e.appendChild(c));return e};
 const dropCheck=()=>{if(tsId!==null&&globalThis.turnstile)try{turnstile.remove(tsId)}catch(e){}tsId=null}; // the Turnstile box goes with the screen it was on
 function showUI(node,bottom){dropCheck();ui.replaceChildren(node);ui.className=bottom?'bottom':'';ui.hidden=false;const b=node.querySelector('button,input');if(b&&!bottom)setTimeout(()=>b.focus({preventScroll:true}),50)}
+// a short notice at the top of the screen, gone after 4 seconds. At most three at once
+function toast(text,small,ok,icon){const box=document.getElementById('toasts'),t=el('div',{class:'toast'+(ok?' ok':'')},[icon?el('img',{src:icon.toDataURL(),alt:''}):null,el('div',{text},[small?el('small',{text:small}):null])]);
+  box.append(t);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>t.remove(),4000)}
 function hideUI(){dropCheck();ui.hidden=true;ui.replaceChildren()}
 // the title screen tours the places, in fades
 const TOUR=[0,12,4,16,2,13,6,18];let tour=0,tourT=0;
