@@ -2,6 +2,11 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
+## 1.3.1 (2026-12-21)
+
+- The game runs smoothly on iPhones with iOS 26. A quirk in Apple's browser engine, which every iPhone browser uses, made the enemy and the sparks very slow to draw.
+- Enemies turn dark as soon as they fall, clear away in about half the time and lie under those still standing, so the front line is easy to see.
+
 ## 1.3 (2026-12-19)
 
 ### A lo-fi look

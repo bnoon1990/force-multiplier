@@ -99,7 +99,7 @@ function drawEnemy(e){
 
 /* ---------- the fallen ----------
    pose() turns an animation number and a time into where the body is: dx/dy along the road, h above it, turn, stretch.
-   Every animation ends lying on its side, then fades. Change DEATHS in game.js when adding one. */
+   Every animation ends lying on its side, then fades. They play faster than they are written, and the enemy turn dark straight after the hit, so the living stand out. Change DEATHS in game.js when adding one. */
 const ease=(t,a,b)=>clamp((t-a)/(b-a),0,1),drop=p=>p*p,QT=Math.PI/2;
 const thud=(t,at)=>t<at?0:Math.abs(Math.sin((t-at)*18))*2.2*Math.max(0,1-(t-at)*5); // a small bounce on landing
 function poseGrunt(a,t,d,r){
@@ -119,12 +119,12 @@ function poseBrute(a,t,d){
   else{const p=ease(t,0,.7);o.h=Math.sin(p*Math.PI)*26+thud(t,.7)*1.6;o.dy=-p*16;o.dx=d*p*14;o.rot=d*(QT+Math.PI*2)*p}                  // blown clean off its feet
   return o}
 function drawFallen(f){
-  const b=f.k==='b',blue=f.k==='s',a=f.g&&f.r<.4?6:f.a,o=b?poseBrute(f.a,f.t,f.d):poseGrunt(a,f.t,f.d,f.r),x=f.x+o.dx,y=f.y+o.dy,c=f.c||0;
-  const fade=clamp((f.life-f.t)/.35,0,1),flat=Math.abs(Math.sin(o.rot)),R=b?12:6;
+  const b=f.k==='b',blue=f.k==='s',a=f.g&&f.r<.4?6:f.a,t=f.t*(b?1.5:1.7),dark=f.t>.1,o=b?poseBrute(f.a,t,f.d):poseGrunt(a,t,f.d,f.r),x=f.x+o.dx,y=f.y+o.dy,c=f.c||0;
+  const fade=clamp((f.life-f.t)/.25,0,1),flat=Math.abs(Math.sin(o.rot)),R=b?12:6;
   ctx.globalAlpha=.26*fade;fill(ov(ctx,x+Math.sin(o.rot)*R,y-.6,R*(.55+flat*.5),R*.24),C.ink);ctx.globalAlpha=fade;
   ctx.save();ctx.translate(x,y-o.h-flat*(b?4.5:2.2));ctx.rotate(o.rot);ctx.scale(o.sx,o.sy);
-  if(b)put(f.t<.06?litOf(BRUTE_KO[c]):BRUTE_KO[c],-12,-25);else put(blue?teamArt(f.team||0).ko:f.t<.05||o.lit?W_KO[c]:RED_KO[c],-6,-13);ctx.restore();
-  if(o.hat){const p=ease(f.t,0,.75);ctx.save();ctx.translate(x-f.d*p*12,y-9+p*8-Math.sin(p*Math.PI)*19);ctx.rotate(-f.d*p*9.4);put(blue?teamArt(f.team||0).helm:RED_HELM[c],-4.5,-3);ctx.restore()}
+  if(b)put(f.t<.06?litOf(BRUTE_KO[c]):(dark?BRUTE_DEAD:BRUTE_KO)[c],-12,-25);else put(blue?teamArt(f.team||0).ko:(f.t<.05||o.lit&&!dark?W_KO:dark?D_KO:RED_KO)[c],-6,-13);ctx.restore();
+  if(o.hat){const p=ease(t,0,.75);ctx.save();ctx.translate(x-f.d*p*12,y-9+p*8-Math.sin(p*Math.PI)*19);ctx.rotate(-f.d*p*9.4);put(blue?teamArt(f.team||0).helm:(dark?D_HELM:RED_HELM)[c],-4.5,-3);ctx.restore()}
   ctx.globalAlpha=1;
 }
 
@@ -176,7 +176,8 @@ function drawFx(){const f=TH.fx;if(TH.wires)for(let i=0;i<3;i++){const y=((scrol
   else if(f==='data')for(let i=0;i<20;i++){const side=i<13,x=side?(i%2?139:1)+hash(i)*19:30+hash(i)*100,y=(T*(40+hash(i+3)*60)+hash(i+8)*500)%(H+60)-40;for(let k=0;k<7;k++)if(hash(i*9+k+Math.floor(T*5))>.3){ctx.globalAlpha=(1-k/7)*(side?.75:.2);ctx.fillStyle=k?C.jade:C.white;ctx.fillRect(x,y-k*4.4,hash(k+i+Math.floor(T*4))<.5?1.6:.8,3)}}
   ctx.globalAlpha=1}
 function plusOne(x,y){put(PLUS||(PLUS=plusArt()),x-9.5,y-16)}
-const DOTS={},dot=(x,y,r,c)=>{const d=DOTS[c]||(DOTS[c]=art(4,4,g=>fill(ov(g,2,2,1.9),c),4));ctx.drawImage(d,x-r,y-r,r*2,r*2)};
+// drawn at 64 pixels across: iPhone browsers are slow with a canvas as small as 16
+const DOTS={},dot=(x,y,r,c)=>{const d=DOTS[c]||(DOTS[c]=art(4,4,g=>fill(ov(g,2,2,1.9),c),16));ctx.drawImage(d,x-r,y-r,r*2,r*2)};
 function draw(){
   ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
   if(st==='scene'){drawScene();return}
@@ -196,7 +197,9 @@ function draw(){
     if(p<1){ctx.globalAlpha=1-p;ctx.lineWidth=5*(1-p)+.5;ctx.strokeStyle=C.white;ov(ctx,r.x,r.y,r.r*(.4+p*.9),r.r*.42*(.4+p*.9)).stroke()}ctx.globalAlpha=1}
   for(const e of foes)if(e.m==='wind'&&!e.dying){const R=reachOf(e),p=1-e.mt/e.wd; // where the axe will land
     ctx.globalAlpha=.22+.1*Math.sin(T*30);fill(ov(ctx,e.x,PY-2,R,R*.42),C.foe);ctx.globalAlpha=.5;fill(ov(ctx,e.x,PY-2,R*p,R*.42*p),C.hot);ctx.globalAlpha=1;ctx.lineWidth=1.2;ctx.strokeStyle=C.white;ov(ctx,e.x,PY-2,R,R*.42).stroke()}
-  const vis=[...foes,...fallen].sort((a,b)=>a.y-b.y);for(const e of vis)if(e.k==='B'||seen(e.x))e.life?drawFallen(e):drawEnemy(e);
+  // the fallen lie under everyone still standing. Foot soldiers who have yet to reach the top of the screen are left out: a fat load has hundreds
+  for(const f of fallen)if(seen(f.x))drawFallen(f);
+  const vis=foes.filter(e=>e.k==='B'||seen(e.x)&&(e.k!=='g'||e.y>0)).sort((a,b)=>a.y-b.y);for(const e of vis)drawEnemy(e);
   for(const g of guns){const y=g.y+Math.sin(T*6)*1.5,s=28+Math.sin(T*9)*2;put(GUNBOX,g.x-s/2,y-s/2-4,s,s)}
   for(const b of bul)if(!seen(b.x))continue;else if(b.g)put(GSHOT,b.x-1.7,b.y-2);else put(SHOT,b.x-1.2,b.y-1);
   if(st==='play'||st==='win'||st==='pause'){for(const q of alive)if(q!==me)squad(q);if(!me.down)squad(me);for(const q of squads)if(q.down)downed(q);if(party)tags()}

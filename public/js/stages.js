@@ -60,11 +60,11 @@ const clamp01=v=>Math.max(0,Math.min(1,v));
 let TH=THEMES[0],GT=null,DECO=[],DECO_LEN=1400,LIGHT=null,HAZE=null;
 /* lo-fi: the ground and the scenery at dusk. The same pictures, washed with violet. The brighter a place is, the more it is dimmed; the neon city is dark already */
 const lumOf=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255},DUSKED=new Map();
-function dusk(s,k,road){const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.w=s.w;c.h=s.h;c.gl=s.gl;const g=c.getContext('2d'),u=s.width/s.w;g.drawImage(s,0,0);
+function dusk(s,k,road){const c=copyOf(s),g=c.getContext('2d'),u=s.width/s.w;c.gl=s.gl;
   g.globalCompositeOperation='color';g.globalAlpha=.22*k;g.fillStyle='#6a58b8';g.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='multiply';g.globalAlpha=k;g.fillStyle='#9c8bd6';g.fillRect(0,0,c.width,c.height);
   if(road){g.globalAlpha=road;g.fillStyle='#8478c4';g.fillRect(25.6*u,0,108.8*u,c.height)} // the road darker still
-  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(s,0,0);return c}
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(copyOf(s),0,0);return c}
 const duskOf=(s,k)=>{const key=k.toFixed(2);let m=DUSKED.get(s);if(!m)DUSKED.set(s,m={});return m[key]||=dusk(s,k)};
 const HAZE_A=LOFI?'40':'78',HAZE_TO=84; // how thick the haze is at the top of the road (hex alpha), and how far down it reaches
 function setTheme(i){TH=THEMES[i%THEMES.length];const R=rng(42+i);

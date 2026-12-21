@@ -23,6 +23,9 @@ addEventListener('resize',fit);fit();
 // art() draws a sprite once, at high resolution, into its own canvas. w and h are in game units.
 function art(w,h,fn,res=6){const c=document.createElement('canvas');c.width=Math.ceil(w*res);c.height=Math.ceil(h*res);
   const g=c.getContext('2d');g.scale(res,res);g.lineJoin=g.lineCap='round';fn(g);c.w=w;c.h=h;return c}
+// Always use this to draw a finished sprite into another canvas, never g.drawImage(sprite). In Safari and every iPhone browser (seen in iOS 26), a canvas
+// that has been drawn into another one takes about 80 times as long to draw to the screen from then on. Reading its pixels has no such cost
+const copyOf=s=>{const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.w=s.w;c.h=s.h;c.getContext('2d').putImageData(s.getContext('2d').getImageData(0,0,s.width,s.height),0,0);return c};
 const put=(s,x,y,w=s.w,h=s.h)=>ctx.drawImage(s,x,y,w,h);
 const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);return g};
 const ov=(g,x,y,rx,ry=rx,rot=0)=>{g.beginPath();g.ellipse(x,y,rx,ry,rot,0,Math.PI*2);return g};

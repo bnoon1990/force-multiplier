@@ -1,8 +1,8 @@
 /* ---------- sprites: smooth shapes drawn once in code ---------- */
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-// Hit flash: the same sprite washed with white
-function lit(s){const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.w=s.w;c.h=s.h;const g=c.getContext('2d');g.drawImage(s,0,0);
-  g.globalCompositeOperation='source-atop';g.globalAlpha=.8;g.fillStyle=C.white;g.fillRect(0,0,c.width,c.height);return c}
+// The same sprite washed with a colour. lit: white, a hit flash. dead: dark, so the fallen don't look like the living
+function wash(s,col,a){const c=copyOf(s),g=c.getContext('2d');g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c}
+const lit=s=>wash(s,C.white,.8),dead=s=>wash(s,C.ink,.8);
 const eyes=(g,x,y,d,r,c=C.ink)=>{fill(ov(g,x-d,y,r,r*1.25),c);fill(ov(g,x+d,y,r,r*1.25),c)};
 const cross=(g,x,y,r,lw)=>{line(g,[[x-r,y-r],[x+r,y+r]],C.ink,lw);line(g,[[x+r,y-r],[x-r,y+r]],C.ink,lw)};
 
@@ -49,7 +49,7 @@ const BLUE=team(P_SQUAD,'back'),BLUE_GUN=team(P_SQUAD,'gun'),BLUE_FACE=team(P_SQ
 const TEAM_C=[[C.squad,C.squadDk,C.squadHi,C.squadDeep],[C.good,'#23744a',C.goodHi,C.goodDk],['#f2a93b','#b0692a','#ffe9b0','#693c2b'],['#b36bf0','#6a3fb8','#e7c4ff','#3d2a78']];
 const TEAM_ART=[{back:BLUE,gun:BLUE_GUN,face:BLUE_FACE,ko:BLUE_KO,helm:BLUE_HELM}];
 const teamArt=i=>TEAM_ART[i]||=(([body,shade,band,leg])=>{const p={...P_SQUAD,hat:shade,band,body,shade,leg};return{back:team(p,'back'),gun:team(p,'gun'),face:team(p),ko:soldier(0,p,'ko'),helm:helmet(p)}})(TEAM_C[i]);
-const RED=P_FOES.map(p=>team(p)),W_RED=RED.map(t=>t.map(lit)),RED_KO=P_FOES.map(p=>soldier(0,p,'ko')),W_KO=RED_KO.map(lit),RED_HELM=P_FOES.map(helmet);
+const RED=P_FOES.map(p=>team(p)),W_RED=RED.map(t=>t.map(lit)),RED_KO=P_FOES.map(p=>soldier(0,p,'ko')),W_KO=RED_KO.map(lit),D_KO=RED_KO.map(dead),RED_HELM=P_FOES.map(helmet),D_HELM=RED_HELM.map(dead);
 
 /* brute, 24x26, feet at (12,25) */
 const P_BRUTE=[{limb:C.foeHi,plate:C.foeHat,face:C.foe,horn:C.white,eye:C.gold,strap:C.wood},{limb:C.slate,plate:C.coal,face:C.foeDk,horn:C.neon,eye:C.squadHi,strap:C.neon}]; // country, city
@@ -65,7 +65,7 @@ const bruteShape=(g,ko,p=P_BRUTE[0])=>{
   if(ko){cross(g,9.6,6.8,1.1,.9);cross(g,14.4,6.8,1.1,.9);fill(ov(g,12,10.2,1.5,.9),C.ink);return}
   fill(ov(g,9.7,7,1.4,1.1),p.eye);fill(ov(g,14.3,7,1.4,1.1),p.eye);eyes(g,12,7.1,2.2,.6);line(g,[[8.1,4.9],[10.8,6.2]],C.ink,1);line(g,[[15.9,4.9],[13.2,6.2]],C.ink,1);
   line(g,[[9.4,10],[14.6,10]],C.ink,.8);fill(poly(g,[[9.8,10],[11,10],[10.4,8.4]]),C.white);fill(poly(g,[[13,10],[14.2,10],[13.6,8.4]]),C.white)})};
-const BRUTE_KO=P_BRUTE.map(p=>art(24,26,g=>bruteShape(g,1,p),8));
+const BRUTE_KO=P_BRUTE.map(p=>art(24,26,g=>bruteShape(g,1,p),8)),BRUTE_DEAD=BRUTE_KO.map(dead);
 
 /* bosses, 18x18, drawn large so they stay crisp at any size */
 const boss=fn=>art(18,18,fn,24);
@@ -225,7 +225,7 @@ const DRAWN=new Map(),bossArt=(type,calm)=>{const id=type+(calm?'+':'');let c=DR
 const LIT=new Map(),litOf=s=>{let w=LIT.get(s);if(!w)LIT.set(s,w=lit(s));return w}; // hit flashes, made when first needed
 
 /* damage: a battered copy of a sprite. bites: [x,y,r] pieces knocked off the outline, in sprite units */
-function battered(s,n,bites,seed,crack,glowing){const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.w=s.w;c.h=s.h;const g=c.getContext('2d'),k=s.width/s.w,R=rng(seed),W0=s.w;g.drawImage(s,0,0);g.scale(k,k);g.lineCap=g.lineJoin='round';
+function battered(s,n,bites,seed,crack,glowing){const c=copyOf(s),g=c.getContext('2d'),k=s.width/s.w,R=rng(seed),W0=s.w;g.scale(k,k);g.lineCap=g.lineJoin='round';
   g.globalCompositeOperation='source-atop';
   for(let i=0;i<n*3;i++){g.globalAlpha=.3;fill(ov(g,W0*(.12+R()*.76),s.h*(.12+R()*.76),W0*(.04+R()*.06),W0*(.03+R()*.04),R()*3),C.ink)}g.globalAlpha=1; // scorch marks
   for(let i=0;i<n*3;i++){let x=W0*(.15+R()*.7),y=s.h*(.15+R()*.7),a=R()*6.28;const p=[[x,y]];for(let j=0;j<3+n;j++){a+=(R()-.5)*1.7;x+=Math.cos(a)*W0*.055;y+=Math.sin(a)*W0*.055;p.push([x,y])}
@@ -262,7 +262,7 @@ const LOCK=art(18,20,g=>{g.beginPath();g.arc(9,7.5,4.4,Math.PI,0);g.lineTo(13.4,
 const noteArt=c=>art(14,14,g=>{line(g,[[5.2,11],[5.2,2.8],[11.4,1.6],[11.4,9.6]],c,1.5);fill(ov(g,3.7,11,2,1.5,-.3),c);fill(ov(g,9.9,9.7,2,1.5,-.3),c)});
 const NOTE_ON=noteArt(C.white),NOTE_OFF=noteArt(C.slate);
 const GUNBOX=art(30,30,g=>{glow(g,15,15,15,C.gold,.8);ink(ov(g,15,15,10.5),C.hot,1.4);g.lineWidth=1.6;g.strokeStyle=C.gold;ov(g,15,15,8.9).stroke();g.globalAlpha=.35;fill(ov(g,12,9.6,4.6,2,-.4),C.white);g.globalAlpha=1;
-  g.save();g.translate(15,15);g.rotate(.7);g.drawImage(GAT[0],-3.7,-8,7.4,16);g.restore()});
+  g.save();g.translate(15,15);g.rotate(.7);g.drawImage(copyOf(GAT[0]),-3.7,-8,7.4,16);g.restore()});
 let PLUS=null; // drawn on first use so it picks up the web font
 const plusArt=()=>art(19,17,g=>{ink(rr(g,1.3,1.3,16.4,14.2,2.6),C.squadDk,1.2);fill(rr(g,2.2,2.2,14.6,12.4,2),C.squad);fill(rr(g,2.2,8.6,14.6,6,[0,0,2,2]),C.squadDk);fill(rr(g,2.8,2.6,13.4,1.5,.7),C.squadHi);say('+1',9.4,9,10.5,C.white,'center',{g,ol:C.ink,lw:1.8})});
 
