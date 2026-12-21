@@ -99,7 +99,7 @@ function drawEnemy(e){
 
 /* ---------- the fallen ----------
    pose() turns an animation number and a time into where the body is: dx/dy along the road, h above it, turn, stretch.
-   Every animation ends lying on its side, then fades. They play faster than they are written, and the enemy turn dark straight after the hit, so the living stand out. Change DEATHS in game.js when adding one. */
+   Every animation ends lying on its side. They play faster than they are written, and the enemy darken and start to fade straight after the hit, so the living stand out. Change DEATHS in game.js when adding one. */
 const ease=(t,a,b)=>clamp((t-a)/(b-a),0,1),drop=p=>p*p,QT=Math.PI/2;
 const thud=(t,at)=>t<at?0:Math.abs(Math.sin((t-at)*18))*2.2*Math.max(0,1-(t-at)*5); // a small bounce on landing
 function poseGrunt(a,t,d,r){
@@ -119,8 +119,8 @@ function poseBrute(a,t,d){
   else{const p=ease(t,0,.7);o.h=Math.sin(p*Math.PI)*26+thud(t,.7)*1.6;o.dy=-p*16;o.dx=d*p*14;o.rot=d*(QT+Math.PI*2)*p}                  // blown clean off its feet
   return o}
 function drawFallen(f){
-  const b=f.k==='b',blue=f.k==='s',a=f.g&&f.r<.4?6:f.a,t=f.t*(b?1.5:1.7),dark=f.t>.1,o=b?poseBrute(f.a,t,f.d):poseGrunt(a,t,f.d,f.r),x=f.x+o.dx,y=f.y+o.dy,c=f.c||0;
-  const fade=clamp((f.life-f.t)/.25,0,1),flat=Math.abs(Math.sin(o.rot)),R=b?12:6;
+  const b=f.k==='b',blue=f.k==='s',a=f.g&&f.r<.4?6:f.a,t=f.t*(b?2:2.4),dark=f.t>.07,o=b?poseBrute(f.a,t,f.d):poseGrunt(a,t,f.d,f.r),x=f.x+o.dx,y=f.y+o.dy,c=f.c||0;
+  const fade=clamp((f.life-f.t)/(f.life*.75),0,1),flat=Math.abs(Math.sin(o.rot)),R=b?12:6;
   ctx.globalAlpha=.26*fade;fill(ov(ctx,x+Math.sin(o.rot)*R,y-.6,R*(.55+flat*.5),R*.24),C.ink);ctx.globalAlpha=fade;
   ctx.save();ctx.translate(x,y-o.h-flat*(b?4.5:2.2));ctx.rotate(o.rot);ctx.scale(o.sx,o.sy);
   if(b)put(f.t<.06?litOf(BRUTE_KO[c]):(dark?BRUTE_DEAD:BRUTE_KO)[c],-12,-25);else put(blue?teamArt(f.team||0).ko:(f.t<.05||o.lit&&!dark?W_KO:dark?D_KO:RED_KO)[c],-6,-13);ctx.restore();

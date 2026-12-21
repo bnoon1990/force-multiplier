@@ -1,8 +1,8 @@
 /* ---------- sprites: smooth shapes drawn once in code ---------- */
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-// The same sprite washed with a colour. lit: white, a hit flash. dead: dark, so the fallen don't look like the living
+// The same sprite washed with a colour. lit: white, a hit flash. dead: in shadow, so the fallen don't look like the living but keep some of their colour
 function wash(s,col,a){const c=copyOf(s),g=c.getContext('2d');g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c}
-const lit=s=>wash(s,C.white,.8),dead=s=>wash(s,C.ink,.8);
+const lit=s=>wash(s,C.white,.8),dead=s=>wash(s,C.ink,.5);
 const eyes=(g,x,y,d,r,c=C.ink)=>{fill(ov(g,x-d,y,r,r*1.25),c);fill(ov(g,x+d,y,r,r*1.25),c)};
 const cross=(g,x,y,r,lw)=>{line(g,[[x-r,y-r],[x+r,y+r]],C.ink,lw);line(g,[[x+r,y-r],[x-r,y+r]],C.ink,lw)};
 

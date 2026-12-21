@@ -94,7 +94,7 @@ function scrap(x,y,n,cols,sp=1){for(let i=0;i<n&&parts.length<450;i++)parts.push
 /* ---------- deaths: picked at random from a set. Drawn only, nothing collides with the fallen (see drawFallen in draw.js) ---------- */
 const DEATHS={g:7,b:3},MAXF=260;
 function fall(k,x,y,o){if(fallen.length>=MAXF)fallen.shift();
-  fallen.push({k,x,y,t:0,a:Math.floor(Math.random()*(k==='b'?DEATHS.b:DEATHS.g)),d:Math.random()<.5?-1:1,r:Math.random(),life:k==='b'?1.2:.6+Math.random()*.2,...o})}
+  fallen.push({k,x,y,t:0,a:Math.floor(Math.random()*(k==='b'?DEATHS.b:DEATHS.g)),d:Math.random()<.5?-1:1,r:Math.random(),life:k==='b'?.8:.38+Math.random()*.1,...o})}
 function hurt(q,n,x,y,big,sure){if(net&&!sure)return;const mine=q===me;for(let i=Math.min(n,big?30:3);i-->0;){const fx=q.x+(Math.random()-.5)*radOf(q.count)*1.8;fall('s',fx,PY+(Math.random()-.3)*(big?18:9),{team:q.team,...(big?{a:1,d:fx<x?-1:1,r:Math.random()*1.6}:0)})}
   q.count-=n;q.hitT=T;if(mine)buzz(12);burst(x,y,[C.foe,C.squad,C.white],big?24:6,big?90:50);if(mine){if(big)flash=Math.max(flash,.08);else shake=.12}if(mine||big)beep(big?70:110,big?.25:.06,'sawtooth',big?.07:.04);
   if(big)pops.push({x,y:y-18,s:'-'+num(n),l:1.2,c:C.hot,z:20});else if(pops.length<10)pops.push({x,y:y-10,s:'-'+n,l:.6,c:C.hot})}

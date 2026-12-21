@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
+## 1.3.2 (2026-12-21)
+
+- Fallen enemies keep their own colours, in shadow, instead of turning black. They fall faster and start to fade as soon as they are hit.
+
 ## 1.3.1 (2026-12-21)
 
 - The game runs smoothly on iPhones with iOS 26. A quirk in Apple's browser engine, which every iPhone browser uses, made the enemy and the sparks very slow to draw.
