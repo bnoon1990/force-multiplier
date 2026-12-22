@@ -42,7 +42,7 @@ function netSaid(m){
   else if(m.t==='party'){const was=NET.party;NET.party=m;NET.goAt=m.go?netNow()+m.go:0;if(net)netWho(m);netNews(was,m);if(NET.cut){NET.cut=false;if(m.phase!=='play'&&NET.screen!=='leaving')NET.screen='wait'}refreshTeam();if(NET.screen==='lobby'||NET.screen==='wait')showLobby()}
   else if(m.t==='start'){if(NET.screen!=='leaving')netStart(m)}
   else if(m.t==='named')teamSays(m.bad==='name'?'That name can’t go on the board. Try another.':'Couldn’t save it. Try again.');
-  else if(m.t==='no'){NET.want=false;netLeave();showParty(({full:'That party is full.',idle:'The party closed because nobody was playing.',long:'The party closed after three hours. Start another to keep going.',spent:WHY.spent})[m.why]||'No party has that code. Check it, or start your own.')}
+  else if(m.t==='no'){NET.want=false;netLeave();showParty(({full:'That party is full.',idle:'The party closed because nobody was playing.',long:'The party closed after three hours. Start another to keep going.',spent:WHY.spent,moved:'You’re playing this party in another tab.'})[m.why]||'No party has that code. Check it, or start your own.')}
   else if(m.t==='spent')showSpent(m.wrong)
   else if(m.t==='win'&&net){score=m.score;st='win';lvl=m.lvl;foes=foes.filter(e=>e.k!=='B');[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*110));setTimeout(()=>netBetween(m),1500)}
   else if(m.t==='over'&&net){score=m.score;st='over';shake=.3;beep(196,.25,'sawtooth',.05);setTimeout(()=>beep(131,.4,'sawtooth',.05),200);setTimeout(()=>netOver(m),900)}

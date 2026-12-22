@@ -53,6 +53,8 @@ function showOver(quit){if(party){showPartyOver(quit);return}
     const bad=await submitScore(n,score,lvl);
     if(bad==='name'){sub.disabled=false;inp.focus();status.textContent='That name can’t go on the table. Try another.';return}
     if(bad==='human'){sub.disabled=false;status.textContent='Couldn’t check you’re not a bot. Tap the button to try again.';return}
+    if(bad==='again'){sub.disabled=false;sub.textContent='Try again';status.textContent='Couldn’t reach the high scores. Your score is safe on this device.';return}
+    if(bad==='refused'||bad==='local'&&(await loadRows()).online){sub.textContent='Saved on this device only';status.textContent=bad==='local'?'This game began without a connection, so it can’t go on the shared table.':'The shared table didn’t accept this score.';return}
     showBoard({name:n,score},'today');sideBoard(true)};
   sub.addEventListener('click',send);inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)send()});
   // where this score would land on each table
@@ -90,13 +92,14 @@ function showEnding(){st='win';showUI(el('div',{class:'pn'},[el('h2',{text:'The 
 // a random id for this browser. Plain http (a phone on the local network) has no crypto.randomUUID, so build one from random bytes
 const newId=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
   const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)};
-let PID='',RUN=null,TS_KEY='';try{PID=localStorage.getItem('dr_id')||'';if(!PID)localStorage.setItem('dr_id',PID=newId())}catch(e){}
+let PID='',RUN=null,TS_KEY='',kept=false,unsure=false; // kept: this game's score is on this device. unsure: it was sent, and no answer came back
+try{PID=localStorage.getItem('dr_id')||'';if(!PID)localStorage.setItem('dr_id',PID=newId())}catch(e){}
 async function api(path,body){
   const c=new AbortController(),stop=setTimeout(()=>c.abort(),8000);
   try{const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'x-player':PID,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:c.signal});return await r.json()}finally{clearTimeout(stop)}}
 // after each stage won: the server follows the game stage by stage, and only takes a final score that carries on from the last one
 function stageDone(){if(RUN)api('stage',{run:RUN,level:lvl,score}).catch(()=>{})}
-async function openRun(){RUN=null;try{const r=await api('run',{});RUN=r.run||null;TS_KEY=r.key||TS_KEY}catch(e){}}
+async function openRun(){RUN=null;kept=unsure=false;try{const r=await api('run',{});RUN=r.run||null;TS_KEY=r.key||TS_KEY}catch(e){}}
 /* Turnstile: Cloudflare's check that a person is posting the score. Its script loads only on the game-over screen, only when the
    score server is there. It is invisible unless Cloudflare is unsure, then it shows a box to tick. */
 let tsLoad=null,tsId=null,tsWait=null;
@@ -110,12 +113,18 @@ async function humanToken(){if(tsLoad)try{await tsLoad}catch(e){}if(tsId===null|
   let t=turnstile.getResponse(tsId);if(t)return t;
   await new Promise(r=>{tsWait=r;setTimeout(r,20000)});return turnstile.getResponse(tsId)||''}
 function localScores(){try{return JSON.parse(localStorage.getItem('dr_scores')||'[]')}catch(e){return[]}}
-// returns what went wrong: 'name' if the name was refused, 'human' if the Turnstile check failed, '' if not
+// returns what went wrong: 'name' if the name was refused, 'human' if the Turnstile check failed, 'again' if the server couldn't be reached or was busy,
+// 'refused' if it didn't accept the score, 'local' if the game never had a run on the server, '' if all is well
+function keepScore(name,sc,level){if(kept)return;kept=true;const ls=localScores();ls.push({name,score:sc,level,crown:!!crowned,at:Date.now()});ls.sort((a,b)=>b.score-a.score);try{localStorage.setItem('dr_scores',JSON.stringify(ls.slice(0,50)))}catch(e){}}
 async function submitScore(name,sc,level){
-  let r=null;if(RUN)try{r=await api('scores',{run:RUN,name,score:sc,level,crown:!!crowned,ts:await humanToken()});
-    if(r.error==='name')return'name';if(r.error==='human'){if(tsId!==null)turnstile.reset(tsId);return'human'}RUN=null}catch(e){}
-  const ls=localScores();ls.push({name,score:sc,level,crown:!!crowned,at:Date.now()});ls.sort((a,b)=>b.score-a.score);try{localStorage.setItem('dr_scores',JSON.stringify(ls.slice(0,50)))}catch(e){}
-  return''}
+  if(!RUN){keepScore(name,sc,level);return'local'}
+  let r=null;const ts=await humanToken();try{r=await api('scores',{run:RUN,name,score:sc,level,crown:!!crowned,ts})}catch(e){}
+  if(r?.error==='name')return'name';
+  if((!r||r.error)&&tsId!==null)try{turnstile.reset(tsId)}catch(e){} // a check can only be used once
+  if(r?.error==='human')return'human';
+  keepScore(name,sc,level);
+  if(!r||r.error==='busy'||r.error==='server'){unsure=unsure||!r;return'again'}
+  RUN=null;return!r.error||r.error==='run'&&unsure?'':'refused'} // a run counts once: if an unanswered try used it up, the score is on the table
 // when: 'all' for all time, 'today' for today's
 const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
 async function loadRows(when='all'){
@@ -172,6 +181,9 @@ joke.addEventListener('click',()=>joke.hidden=true);
 
 /* ---------- input ---------- */
 let down=false,grab=0;
+// the steering keys that are down, oldest first. The newest one steers, and letting it go gives way to one still held
+const heldKeys=new Map(),wayOf=e=>({ArrowLeft:-1,a:-1,ArrowRight:1,d:1})[e.key.length===1?e.key.toLowerCase():e.key];
+function hold(e,on){const way=wayOf(e);if(!way||on&&e.repeat&&heldKeys.has(e.code))return;heldKeys.delete(e.code);if(on)heldKeys.set(e.code,way);keyDir=[...heldKeys.values()].pop()||0}
 // where a finger or the mouse sends the squad. When the view follows the squad, dragging moves it by the distance dragged: going to the finger would set it running
 function steer(x,first){if(party&&VW<RW){if(!first)me.tx=clamp(me.tx+(x-grab)*1.5,30,RW-30);grab=x}else me.tx=x+camX}
 function toXY(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*VW,(e.clientY-r.top)/r.height*H]}
@@ -190,11 +202,10 @@ addEventListener('keydown',e=>{
   if(e.key==='m'||e.key==='M'){initAudio();toggleMusic();return}
   if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(st==='play')pauseGame();else if(st==='pause'){st='play';hideUI()}else if(st==='scene'&&e.key==='Escape')endScene();return}
   if(st==='scene'&&(e.key==='ArrowRight'||e.key===' '&&e.target===document.body)){tapScene();return}
-  if(st!=='play')return;
-  if(e.key==='ArrowLeft'||e.key==='a')keyDir=-1;
-  if(e.key==='ArrowRight'||e.key==='d')keyDir=1;
+  if(wayOf(e)&&!e.metaKey&&!e.ctrlKey)hold(e,true);
 });
-addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))keyDir=0});
+addEventListener('keyup',e=>hold(e,false));
+addEventListener('blur',()=>{heldKeys.clear();keyDir=0}); // a key let go in another window is never heard about
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'&&!net)pauseGame()});
 
 /* ---------- offline play: sw.js keeps a copy of the game's files (Chrome, Safari, Firefox and Edge; needs https or localhost) ---------- */

@@ -2,6 +2,13 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
+## 1.3.3 (2026-12-22)
+
+- If the high scores can't be reached, the game says so and lets you try again. Before, it went to the table as if your score had been saved. A score that can't go on the shared table is kept on your device, and you are told.
+- Steering with the keys: pressing left before letting go of right no longer stops the squad, A and D work with Caps Lock on, and the squad no longer keeps moving if you switch windows with a key held down.
+- The game opens without a connection after one visit instead of two.
+- Opening the same party in two tabs no longer makes them push each other out over and over. The newest one keeps the squad.
+
 ## 1.3.2 (2026-12-21)
 
 - Fallen enemies keep their own colours, in shadow, instead of turning black. They fall faster and start to fade as soon as they are hit.

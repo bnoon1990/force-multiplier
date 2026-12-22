@@ -77,7 +77,7 @@ export class Room extends DurableObject {
   join(ws, { token, name }) {
     token = typeof token === 'string' && /^[\w-]{16,64}$/.test(token) ? token : crypto.randomUUID(); name = cleanName(typeof name === 'string' ? name : '').slice(0, 14).trim();
     let m = this.members.find(m => !m.bot && m.token === token);
-    if (m) { if (m.ws) try { m.ws.close(1000, 'opened somewhere else') } catch {} }
+    if (m) { if (m.ws) try { m.ws.send('{"t":"no","why":"moved"}'); m.ws.close(1000, 'opened somewhere else') } catch {} }
     else {
       // a free place, or a computer friend's, or that of someone who has gone
       const spare = this.phase === 'play' ? this.members.find(m => m.bot && m.seat >= 0) || this.members.find(m => !m.ws && !m.token) : this.members.length < MAX ? null : this.members.find(m => m.bot) || this.members.find(m => !m.ws);
