@@ -13,7 +13,8 @@ function showTitle(){if(NET.want)netLeave();if(party||wide)leaveParty();st='titl
   el('button',{class:'go',text:'Play',on:()=>{initAudio();beginRun()}}),
   el('div',{class:'row'},[el('button',{text:'Play with friends',on:()=>{initAudio();showParty()}}),
     el('button',{class:'alt',text:'High scores',on:()=>{initAudio();showBoard(null)}})]),tipLink(),
-  el('div',{class:'looks'},[el('button',{class:'fine',text:LOFI?'Switch to the classic look':'Try the lo-fi look',on:()=>switchLook(LOFI?'classic':'lofi')}),el('a',{class:'fine',href:'privacy',text:'About and privacy'})])]),true);
+  el('div',{class:'looks'},[el('button',{class:'fine',text:LOFI?'Switch to the classic look':'Try the lo-fi look',on:()=>switchLook(LOFI?'classic':'lofi')}),el('a',{class:'fine',href:'privacy',text:'About and privacy'})]),
+  el('div',{class:'looks'},[el('a',{class:'fine other',href:'https://dogs.guzlastudios.com/?from=force',target:'_blank',rel:'noopener',text:'Got people round? Play Horrible Dog Show'})])]),true);
   const c=inviteOf();if(c)showParty('',c)} // arrived from a friend's link
 // the pictures are drawn once, in the colours of the look, so changing it loads the page again. The address says which look it is, so it can be shared
 function switchLook(k){try{localStorage.setItem('dr_look',k);sessionStorage.setItem('dr_seen','1')}catch(e){}const u=new URL(location.href);u.searchParams.delete('look');if(k!=='classic')u.searchParams.set('look',k);
