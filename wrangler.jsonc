@@ -21,5 +21,8 @@
   "rules": [{ "type": "Text", "globs": ["**/public/js/*.js", "**/sim.js"], "fallthrough": false }],
   // At most 30 score calls a minute from one address
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } }],
-  "observability": { "enabled": true }
+  // No request may think for longer than this, so a fault can't run up a bill. Cloudflare allows 30 seconds otherwise
+  "limits": { "cpu_ms": 10000 },
+  // Stored logs are charged by size on the paid plan, with no spending limit, so they stay off. `npx wrangler tail` still shows them live
+  "observability": { "enabled": false }
 }
