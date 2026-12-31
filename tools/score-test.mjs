@@ -41,6 +41,10 @@ try {
   for (const f of ['README.md', 'wrangler.jsonc', 'package.json', 'worker/index.js', '.git/config', 'tools/score-test.mjs', 'debug.js', 'dev/debug.js']) check('not on the site: ' + f, (await fetch(base + '/' + f)).status, 404);
   check('the game is on the site', [(await fetch(base + '/')).status, (await fetch(base + '/js/game.js')).status], [200, 200]);
   check('no debug menu on the live page', (await (await fetch(base + '/')).text()).includes('debug'), false);
+  const listed = [...(await (await fetch(base + '/sitemap.xml')).text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), own = [];
+  for (const u of listed) { const r = await fetch(base + new URL(u).pathname, { redirect: 'manual' }); own.push(r.status === 200 && (await r.text()).match(/rel="canonical" href="(.*?)"/)?.[1]) }
+  check('every page in the sitemap is there, and gives that as its address', own, listed);
+  check('every page is in the sitemap', fs.readdirSync('public').filter(f => f.endsWith('.html')).map(f => f.replace(/(index)?\.html$/, '')).sort(), listed.map(u => new URL(u).pathname.slice(1)).sort());
   const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8')), news = fs.readFileSync('CHANGELOG.md', 'utf8').match(/^## (\d+\.\d+(\.\d+)?)/m)[1];
   check('the About page, the changelog and package.json give the same version', [(await (await fetch(base + '/privacy')).text()).match(/Version ([\d.]+)/)?.[1], news.split('.').length < 3 ? news + '.0' : news], [version, version]);
   let busy = 0; for (let i = 0; i < 40; i++) if ((await call('scores')).error === 'busy') busy++;

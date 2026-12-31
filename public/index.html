@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Force Multiplier</title>
+<title>Force Multiplier: free crowd shooter game in your browser</title>
 <meta name="description" content="Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser: no ads, no sign-up, open source.">
+<link rel="canonical" href="https://forcemultipliergame.com/">
+<meta name="apple-mobile-web-app-title" content="Force Multiplier">
 <meta name="theme-color" content="#1a1c2c">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Force Multiplier">
 <meta property="og:title" content="Force Multiplier">
 <meta property="og:description" content="Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser: no ads, no sign-up, open source.">
 <meta property="og:image" content="https://forcemultipliergame.com/share.png">
@@ -17,10 +20,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Force Multiplier","url":"https://forcemultipliergame.com/","image":"https://forcemultipliergame.com/share.png","description":"Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser, no ads, no sign-up.","genre":["Arcade","Action"],"gamePlatform":"Web browser","playMode":"SinglePlayer","isAccessibleForFree":true,"inLanguage":"en-GB","license":"https://www.gnu.org/licenses/gpl-3.0.html","author":{"@type":"Person","name":"Ben Noon"},"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://forcemultipliergame.com/#site","name":"Force Multiplier","url":"https://forcemultipliergame.com/","inLanguage":"en-GB"},{"@type":["VideoGame","WebApplication"],"@id":"https://forcemultipliergame.com/#game","name":"Force Multiplier","url":"https://forcemultipliergame.com/","image":"https://forcemultipliergame.com/share.png","description":"Grow a tiny squad into an army and fight through 20 stages, from a quiet village to a neon city. Free to play in your browser, no ads, no sign-up.","genre":["Arcade","Action"],"gamePlatform":"Web browser","playMode":["SinglePlayer","CoOp"],"isAccessibleForFree":true,"inLanguage":"en-GB","license":"https://www.gnu.org/licenses/gpl-3.0.html","author":{"@type":"Person","name":"Ben Noon"},"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":4},"applicationCategory":"GameApplication","operatingSystem":"Any","sameAs":"https://github.com/bnoon1990/force-multiplier","publisher":{"@type":"Organization","name":"Guzla Studios","url":"https://guzlastudios.com/"}}]}</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<h1 class="sr">Force Multiplier, a free crowd shooter you play in your browser</h1>
 <canvas id="c" width="160" height="288" aria-label="Force Multiplier game"></canvas>
 <div id="ui" hidden></div>
 <div id="toasts" role="status" aria-live="polite"></div>
@@ -52,6 +56,7 @@
     </dl>
     <p class="about">A free game you play in your browser: grow a tiny squad into an army and fight through 20 stages. No ads, no tracking, no sign-up.</p>
     <p class="about">Free and open source: <a href="https://github.com/bnoon1990/force-multiplier" target="_blank" rel="noopener">make your own on GitHub</a> · <a href="privacy">About and privacy</a></p>
+    <p class="about"><a href="how-to-play">How to play</a> · <a href="game-from-the-ads">The game from the ads</a> · <a href="play-with-friends">Play with friends</a></p>
   </div>
 </aside>
 <script src="js/theme.js"></script>
