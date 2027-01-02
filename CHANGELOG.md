@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. The number goes up by 0.1 for something new to play with (1.2 to 1.3) and by 0.0.1 for fixes (1.2.0 to 1.2.1).
 
+## 1.3.4 (2027-01-02)
+
+- If you reach stage 3 or further and press Retry or Menu before adding your score to the high scores, the game asks first. Before, the score was lost without a word.
+
 ## 1.3.3 (2026-12-22)
 
 - If the high scores can't be reached, the game says so and lets you try again. Before, it went to the table as if your score had been saved. A score that can't go on the shared table is kept on your device, and you are told.

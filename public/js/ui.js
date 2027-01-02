@@ -47,7 +47,7 @@ let myName='';try{myName=cleanName(localStorage.getItem('dr_name')||'')}catch(e)
 function showOver(quit){if(party){showPartyOver(quit);return}
   if(score>bestScore){bestScore=score;try{localStorage.setItem('dr_bestscore',score)}catch(e){}}
   const{inp,left}=nameInput(myName,NAME_MAX,{id:'nm',placeholder:'Your name'});
-  const status=el('p',{class:'dim',role:'status',text:''}),ts=el('div',{class:'ts'});
+  const status=el('p',{class:'dim',role:'status',text:''}),ts=el('div',{class:'ts'});let closed=false; // closed: nothing more can be done to save this score
   const sub=el('button',{class:'go',text:'Add to high scores'});
   const send=async()=>{if(sub.disabled)return;const n=cleanName(inp.value).trim();if(!n){inp.focus();status.textContent='Type a name or message first';return}
     myName=n;try{localStorage.setItem('dr_name',n)}catch(e){}sub.disabled=true;status.textContent='Saving...';
@@ -55,13 +55,19 @@ function showOver(quit){if(party){showPartyOver(quit);return}
     if(bad==='name'){sub.disabled=false;inp.focus();status.textContent='That name can’t go on the table. Try another.';return}
     if(bad==='human'){sub.disabled=false;status.textContent='Couldn’t check you’re not a bot. Tap the button to try again.';return}
     if(bad==='again'){sub.disabled=false;sub.textContent='Try again';status.textContent='Couldn’t reach the high scores. Your score is safe on this device.';return}
-    if(bad==='refused'||bad==='local'&&(await loadRows()).online){sub.textContent='Saved on this device only';status.textContent=bad==='local'?'This game began without a connection, so it can’t go on the shared table.':'The shared table didn’t accept this score.';return}
+    if(bad==='refused'||bad==='local'&&(await loadRows()).online){closed=true;sub.textContent='Saved on this device only';status.textContent=bad==='local'?'This game began without a connection, so it can’t go on the shared table.':'The shared table didn’t accept this score.';return}
     showBoard({name:n,score},'today');sideBoard(true)};
   sub.addEventListener('click',send);inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)send()});
   // where this score would land on each table
   const rank=rows=>rows?rows.filter(r=>!r.me&&r.score>=score).length+1:0,dayR=rank(rivalsToday),allR=rank(rivals);
   const where=dayR&&dayR<=20?(allR<=20?'That’s #'+dayR+' today and #'+allR+' of all time':'That’s #'+dayR+' today'):'';
-  showUI(el('div',{class:'pn'},[
+  // Retry and Menu drop the score, so from stage 3 on they ask first. The panel is only hidden, so the name and the Turnstile check are still there to go back to
+  const leave=go=>()=>{if(closed||!(score>0)||lvl<3)return go();
+    const back=el('button',{class:'go',text:'Go back and save it',on:()=>{ask.remove();pn.hidden=false;inp.focus()}});
+    const ask=el('div',{class:'pn',role:'alertdialog','aria-label':'Leave without saving?'},[el('h2',{text:'Leave without saving?'}),el('p',{class:'big',text:num(score)}),
+      el('p',{class:'dim',text:'This score isn’t on the high scores yet.'}),back,el('button',{class:'alt',text:'Leave without saving',on:go})]);
+    pn.hidden=true;ui.append(ask);back.focus({preventScroll:true})};
+  const pn=el('div',{class:'pn'},[
     el('h2',{class:quit?'':'bad',text:crowned&&quit?'Story complete':quit?'Run ended':'Defeated'}),
     quit?null:el('p',{class:'dim',text:msg}),
     el('p',{class:'big',text:num(score)}),
@@ -69,8 +75,8 @@ function showOver(quit){if(party){showPartyOver(quit);return}
     score>0&&where?el('p',{class:'land',text:where+'. Put your name on it!'}):null,
     score>0?el('div',{class:'lab'},[el('label',{for:'nm',text:'Your name on the high scores'}),left]):null,
     score>0?inp:null,score>0?sub:null,score>0?ts:null,status,
-    el('div',{class:'row'},[el('button',{class:'alt',text:'Retry',on:newRun}),el('button',{class:'alt',text:'Menu',on:showTitle})]),tipLink()]));
-  if(score>0)humanCheck(ts)}
+    el('div',{class:'row'},[el('button',{class:'alt',text:'Retry',on:leave(newRun)}),el('button',{class:'alt',text:'Menu',on:leave(showTitle)})]),tipLink()]);
+  showUI(pn);if(score>0)humanCheck(ts)}
 
 /* ---------- campaign: the scenes are in story.js ---------- */
 const stageName=L=>L>LAST?'Bonus stage '+(L-LAST):'Stage '+L+' of '+LAST,landName=L=>THEMES[placeOf(L)].n;
